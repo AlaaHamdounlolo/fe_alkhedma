@@ -600,13 +600,13 @@ def build():
             "pagination": {"defaultLimit": 20, "maximumLimit": 50, "cursor": "Opaque, server-owned; clients round-trip unchanged; stable per-endpoint ordering and ID tie-breaker."},
             "patch": "Omitted properties are unchanged; explicit null clears only nullable fields; PUT replaces the complete representation.",
             "errors": {"malformedRequest": "400 INVALID_REQUEST", "authentication": "401 UNAUTHENTICATED", "authorization": "403 FORBIDDEN", "resourceUnavailable": "404 NOT_FOUND", "validation": "422 VALIDATION_ERROR", "conflict": "409; use VERSION_CONFLICT for stale Booking expectedVersion and IDEMPOTENCY_KEY_REUSED for same key with a different canonical payload.", "rateLimit": "429 RATE_LIMITED", "server": "500 INTERNAL_ERROR", "dependency": "503 SERVICE_UNAVAILABLE"},
-            "idempotency": "Required on non-idempotent business commands as described per operation; 24-hour retention and atomic duplicate handling.",
-            "bookingVersion": "expectedVersion is required for Booking Aggregate mutations except initial creation; stale values return VERSION_CONFLICT and are never silently retried.",
+            "idempotency": "Where required by an operation, the same key with the same canonical payload replays the original outcome; the same key with a different payload returns 409 IDEMPOTENCY_KEY_REUSED. Concurrent duplicates are handled atomically. Records are retained for 24 hours; reconcile an ambiguous outcome before creating a new key after that window.",
+            "bookingVersion": "expectedVersion is required for Booking Aggregate mutations except initial Booking creation, which starts at version 1. Compare the version and write atomically; increment once per successful relevant mutation. A stale value returns 409 VERSION_CONFLICT and is never silently retried. Chat and Review are independent Aggregates and do not use Booking expectedVersion.",
         },
         "x-contract-status": {
             "wbs": "SH-API-01",
             "humanOwner": "Fahd",
-            "approval": "Owner-directed contract baseline; remains subject to pull request review and dependent capability implementation evidence.",
+            "approval": "Shared baseline approved by Fahd, SH-API-01 Owner, on 2026-12-13; capability-owner contract reviews and pull request review remain pending.",
             "date": "2026-12-08",
         },
     }
