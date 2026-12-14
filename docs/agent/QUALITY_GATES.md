@@ -11,11 +11,11 @@
 
 A gate is a mandatory prerequisite, not a calendar milestone or a checklist that can be waived by an Agent.
 
-- A gate passes only when its required artifacts and evidence exist, the evidence is relevant to the current build/environment, and the responsible human Owner/reviewer accepts it.
+- Agent workflow completion depends on the Agent-executable checks and evidence. External CI/CD, E2E, physical-device/manual checks, provider-side checks, and third-party reviews that the Agent cannot execute are not mandatory and do not block task handoff. The only required human review is the Team Leader's PR review for PRs authored by other team members.
 - A planned task, configuration file, generated test, mock, local build, Git commit, or target date is not proof that a gate passed.
-- If a required dependency or gate is not evidenced, stop the dependent work/integration. Independent work may continue only when it does not rely on the blocked boundary.
-- Do not lower an acceptance criterion or skip a required negative/security/device test to make a report appear green.
-- An Agent can prepare/run tests and recommend a result; it cannot approve its own work or accept a gate on behalf of the human Owner.
+- If an evidenced technical prerequisite is genuinely required for safe dependent implementation/integration, stop only that dependent work. Checks unavailable to the Agent do not block Agent handoff; record them as unverified and do not claim the related integration/release is proven.
+- Do not misrepresent results. Run the negative/security/device checks the Agent can execute; checks that require external access, a physical device, manual action, or another person are optional and non-blocking for Agent completion. Record them as Not Run/Blocked/Skipped.
+- An Agent must execute relevant checks it can actually run and accurately report results. It cannot claim external/manual checks passed when it did not execute them. No separate team-member approval is required.
 - Record failures, skipped checks, environmental limits, unresolved defects, and the exact evidence location.
 
 ## 2. Task-level Definition of Done
@@ -27,9 +27,9 @@ Before starting or handing off any WBS task, confirm:
 3. Deliverable, acceptance criteria, and Definition of Done understood.
 4. Implementation remains within approved MVP scope and the task/module boundary.
 5. Relevant positive, negative, boundary, failure, and conflict tests are added/run.
-6. Required integration, device, provider, or manual verification is complete—or explicitly marked Not Run / Blocked.
+6. Any integration, device, provider, or manual verification the Agent cannot execute is listed as optional/unverified; it does not block Agent task completion or PR handoff.
 7. Diff is reviewed for secrets, privacy, ownership, scope creep, regressions, and prohibited architecture.
-8. Human Owner and required reviewer have enough evidence to accept or reject the task.
+8. The Owner receives the Agent's completion report and evidence for final handoff; Team Leader PR review applies only to PRs authored by other team members.
 
 A WBS task does not become Done merely because its target date passed or code was generated.
 
@@ -71,10 +71,10 @@ These shared choices do not mean every capability DTO, validation schema, or err
 ### Exit criteria
 
 - OpenAPI validates.
-- Every in-scope capability has a frozen contract or a documented approved direct-read path.
-- Flutter and Backend agree on DTOs, error mapping, pagination, and mutation semantics.
+- Every in-scope capability has a frozen contract or a documented approved direct-read path, verified through Agent-executable inspection/tests where available.
+- Flutter and Backend DTOs, error mapping, pagination, and mutation semantics are aligned and validated by Agent-executable checks where available; do not require a separate team-member sign-off.
 - No core DTO/error ambiguity remains for the dependent implementation.
-- Contract tests and approval evidence are retained.
+- Agent-run contract tests and validation evidence are retained. No capability-owner approval is required.
 
 **Do not proceed:** Do not invent a private endpoint contract or silently let Flutter and Backend implement different DTOs.
 
@@ -113,7 +113,7 @@ These shared choices do not mean every capability DTO, validation schema, or err
 - Deny cases fail closed.
 - Client business writes remain denied.
 - Backend authorization tests pass independently of Rules.
-- Evidence/report is repeatable locally or in CI and is reviewed by the human security reviewer.
+- Evidence/report is repeatable locally or in an available execution environment. The Agent runs the checks it can execute; no separate human security-review approval is required under the Agent workflow policy.
 
 **Do not proceed:** File presence or Rules compilation alone does not pass this gate. Do not integrate protected reads before the executable tests pass.
 
@@ -241,7 +241,7 @@ Every Backend/Flutter capability must prove its own `TASK_REGISTER.md` acceptanc
 - SQLCipher/Keystore behavior is verified on supported Android versions.
 - UID isolation, cache TTL/fallback/refresh, draft lifecycle, and conflict behavior pass automated tests.
 - Physical Android connectivity-switching/device evidence is captured.
-- Offline acceptance evidence is reviewed by the human Owner and included in release evidence.
+- Offline acceptance evidence and its execution results are recorded and included in the handoff/release evidence; no separate team-member review is required.
 
 ## 8. Integration and Feature Freeze Gate
 
@@ -259,7 +259,7 @@ Before feature freeze:
 
 ## 9. System Testing Gate
 
-`TASK_REGISTER.md` assigns the major system-test tasks as follows:
+`TASK_REGISTER.md` retains the following test workstream records for planning/ownership traceability. Under the approved Agent Workflow Governance Decision, only checks the Agent can actually execute are mandatory for Agent completion; the other listed workstreams are optional evidence/follow-up and do not block handoff:
 
 | WBS | Test deliverable | Owner | Required evidence |
 |---|---|---|---|
@@ -270,14 +270,14 @@ Before feature freeze:
 | `TEST-PERF-01` | 25-concurrent-user performance workload | Amir | Repeatable scripts, test data/environment/run parameters, p50/p95, failures, bottlenecks, SRS acceptance assessment. |
 | `TEST-REG-01` | Android, connectivity and regression verification | Aya | Device/API level/RAM/screen/network state, offline indicator, stale cache/draft persistence, crashes/regressions, pass/fail evidence. |
 
-### 9.1 Required test pyramid
+### 9.1 Recommended test pyramid (Agent-executable checks only are mandatory for Agent completion)
 
 - Many deterministic unit/domain tests.
 - Backend integration/API tests with Firebase Emulator for Auth/Firestore; mocks/fakes for routine external-service behavior.
 - Flutter Repository/Use Case/Mapper tests, Bloc/Cubit tests, and widget tests for key UI states.
-- A smaller critical E2E suite that includes negative, authorization, conflict, and failure scenarios, not happy paths only.
-- Limited real-service smoke tests for Brevo, Supabase Storage, and FCM before release.
-- Manual/physical Android checks for platform permission, real push receipt, network toggling, install/build, and demo rehearsal where specified.
+- A smaller critical E2E suite is recommended when the Agent can execute it in the available environment; otherwise it is optional and non-blocking.
+- Limited real-service smoke tests for Brevo, Supabase Storage, and FCM are optional when they require provider-side access the Agent cannot execute; disclose the unverified behavior.
+- Manual/physical Android checks for platform permission, real push receipt, network toggling, install/build, and demo rehearsal are optional when the Agent cannot execute them; disclose the limitation.
 
 ### 9.2 Performance acceptance
 
@@ -308,7 +308,7 @@ Test at least:
 
 ### Before `REL-01`
 
-All required system-testing results must be recorded, including TEST-UNIT, TEST-SEC, TEST-OFF, TEST-PERF, TEST-REG, and TEST-E2E. Use the already prepared non-production environment from `SH-INFRA-01`; do not treat final RC deployment as a prerequisite for performance testing.
+Record and run the relevant checks the Agent can execute for the task. TEST-PERF, TEST-REG, TEST-E2E, CI/CD, physical-device, manual, and provider-side checks that the Agent cannot execute are optional and must not block Agent task completion or PR handoff. If they are not run, disclose them as Not Run/Not Verified; never claim success. Use a non-production environment for any check that is actually run.
 
 ### Release Candidate exit evidence
 
@@ -316,13 +316,13 @@ All required system-testing results must be recorded, including TEST-UNIT, TEST-
 - Documented environment/configuration, secrets handling, and rollback/redeploy notes.
 - Build/backend identifiers and deployment evidence.
 - No committed secrets.
-- All required system-test reports are available and reviewed.
+- Reports for checks actually executed by the Agent are available with exact results. Non-Agent-executable test reports are not mandatory release-candidate prerequisites under this Agent workflow policy; list their absence as a limitation.
 
 ### Final Go/No-Go — `REVIEW-01`
 
 - No unresolved critical/high defects.
 - All exceptions and non-blocking defects are explicit, with Owner and disposition.
-- E2E, security, Offline, performance, regression, and device evidence reviewed.
+- Review the Agent-executable security/offline evidence and disclose any unavailable E2E, performance, regression, or device verification as unverified; do not create an additional human review/approval gate.
 - Scope still matches SRS v2.1 and Scope Baseline v1.1.
 - No Firebase Blaze/Billing dependency.
 - Fahd records the final human Go/No-Go decision.
@@ -354,7 +354,7 @@ Every gate/task evidence report should identify:
 | Artifacts | Logs, screenshots, test report, performance output, PoC notes, timestamps. |
 | Limitations | Unavailable device/service, mock-only coverage, environmental constraints, flaky tests. |
 | Defects | Severity, reproduction, affected WBS, Owner and disposition. |
-| Human decision | Reviewed/accepted/rejected by the appropriate Owner/reviewer. |
+| Human decision | Escalated only to the Team Leader when an actual unresolved project-level decision requires it. No other team-member approval is required. |
 
 Use only these statuses:
 - Not Started
@@ -374,3 +374,31 @@ Use only these statuses:
 - [`CODEX_PLAYBOOK.md`](CODEX_PLAYBOOK.md): Codex testing/review capabilities, prompts and manual verification boundaries.
 - Implementation Handoff v1.0.1: Sections 5–9 (Mandatory Gates, Owner/Review, Offline, Release).
 - See [START_HERE.md](START_HERE.md), [ARCHITECTURE_GUARDRAILS.md](ARCHITECTURE_GUARDRAILS.md), [ENGINEERING_STANDARDS.md](ENGINEERING_STANDARDS.md), and [EXECUTION_WORKFLOW.md](EXECUTION_WORKFLOW.md).
+
+
+## Agent Workflow Governance Decision — 14 December 2026
+
+This policy is the approved team-wide interpretation for Agent execution, human review, task handoff, and quality evidence. If older Agent-workflow wording in this file conflicts with this section, this section takes precedence. It does not silently amend product requirements, SRS/Architecture behavior, WBS scope, or security boundaries.
+
+### 1. The only required human PR review
+
+- The only mandatory human review in the team delivery workflow is the Team Leader / Technical Lead review of PRs authored by other team members.
+- For a PR authored by a team member other than the Team Leader, the Agent must request the Team Leader's GitHub review (Fahd74). The PR remains pending that review before it is treated as technically reviewed/ready for merge.
+- For a PR authored by the Team Leader (Fahd74), no reviewer is requested, no second reviewer is required, and no separate human PR approval is expected. The Team Leader is the author and final reviewer of that PR.
+- Do not request review, approval, sign-off, or confirmation from any other team member for API contracts, DTOs, database design, security design, cross-module integration, UI, test results, or other technical decisions. The Agent must use the approved sources, inspect the implementation, explain its reasoning, and record material assumptions or conflicts.
+- The Team Leader remains the only person from whom a project-level decision or explicit authorization may be requested when an actual unresolved decision or privileged operation requires it. This is not a reason to seek routine approval for implementation details already covered by approved sources.
+
+### 2. Agent-executable verification only
+
+- The Agent must run the relevant tests, static checks, builds, and code/diff reviews that it can actually execute with the available repository, tools, environment, permissions, and test data.
+- A check that the Agent cannot execute itself is not a mandatory Agent-completion or handoff blocker. Examples include unavailable CI/CD pipelines, external E2E platforms, physical-device/manual checks, third-party dashboards, provider-side verification, or reviews requiring an external person/tool.
+- Record every relevant check accurately as Passed, Failed, Blocked, Skipped, or Not Run, including the command/environment and reason where applicable. Never claim a check passed unless the Agent actually ran it and observed the result.
+- Do not create a new human approval dependency merely because an external check or review is unavailable. List it as a limitation or optional follow-up when useful; it does not prevent the Agent from completing its own work and preparing the PR.
+- This rule governs the Agent workflow and its completion claims. It does not rewrite product behavior or make an unverified external integration safe to claim as working. The Agent must clearly disclose what remains unverified and must not claim production/release readiness where the authoritative release requirements are not evidenced.
+
+### 3. No additional team-member approvals
+
+- No task, dependency, technical contract, quality record, or gate may require a separate approval/review from a capability owner, database owner, security owner, Flutter consumer, or any other team member beyond the Team Leader PR review described above.
+- Task Owners remain accountable for their assigned work and must complete their own final handoff. Owner handoff is a delivery declaration, not an additional peer-review gate.
+- A team member may contribute evidence or perform work for another task when the Owner/Team Leader has assigned or accepted that contribution; record who performed it and reuse valid evidence. Do not seek a ceremonial approval from the original Owner solely to validate that contribution.
+- Keep task status, PR review status, and gate/evidence status distinct. A PR review by the Team Leader does not automatically prove every test or release gate passed; equally, an unavailable non-Agent check does not block Agent handoff under this policy.

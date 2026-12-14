@@ -61,14 +61,14 @@
 | Shared baseline completed by SH-API-01 | `/api/v1`; success/error envelopes with `meta.requestId`; opaque cursor pagination (default 20, maximum 50); `Idempotency-Key` same-key/same-canonical-payload replay, different-payload `409 IDEMPOTENCY_KEY_REUSED`, atomic duplicate handling and 24-hour retention; Booking `expectedVersion`, initial version 1, atomic comparison/write and `409 VERSION_CONFLICT`; Firebase Bearer authentication and standard HTTP error envelope/status mapping. |
 | Evidence | Owner handoff / merged PRs [#3](https://github.com/Fahd74/fe_alkhedma/pull/3), [#15](https://github.com/Fahd74/fe_alkhedma/pull/15), and [#20](https://github.com/Fahd74/fe_alkhedma/pull/20). PR #15 records OpenAPI 3.1 validation, JSON Schema example validation, 6/6 contract tests, and shared invariants across 50 operations. |
 | Owner decision | Under the approved acceptance rule, Fahd's final Owner handoff and submission of the SH-API-01 PR constitute `Accepted by Human Owner` for the shared-baseline scope. This does not imply capability-owner approvals or API Capability Gate passage. |
-| Remaining | Create/track follow-up work for capability-owner review of endpoint DTOs, field-level validation, authorization, errors, idempotency coverage and list ordering/limits; obtain Flutter consumer agreement through `SH-API-02` (Owner: Omnia); resolve endpoint-specific details flagged below. These follow-ups do not revoke SH-API-01 Owner acceptance, but the API Capability Gate remains OPEN until all required reviews are recorded. |
+| Remaining | Create/track Agent-executable follow-up work to validate endpoint DTOs, field-level validation, authorization, errors, idempotency coverage and list ordering/limits; align Flutter consumer implementation through `SH-API-02` (Owner: Omnia) using the approved contract and Agent-run checks. Do not request capability-owner or Flutter-consumer approval. The API Capability Gate remains open only for missing implementation/Agent-executable evidence, not for absent team-member sign-offs. |
 | Related WBS | `SH-API-01` (Owner: Fahd); affected capability WBS dependencies per Task Board. |
 | Gate | API Capability Gate. |
-| Decision/review | Shared baseline: Fahd / `SH-API-01`. Capability-specific contracts: the owner of each listed Backend task. Flutter agreement: Omnia / `SH-API-02`. |
+| Decision/review | Shared baseline: Fahd / `SH-API-01`. Capability-specific contract validation: Agent-executable checks within the assigned WBS tasks. No capability-owner or Flutter-consumer approval is required. |
 
-**Capability-owner review assignments**
+**Capability-specific implementation and Agent-run validation ownership (no approval/sign-off)**
 
-| Owner | Related WBS contracts to review |
+| Assigned task Owner | Related capability contracts to implement/validate within the WBS scope (no peer review or approval requested) |
 |---|---|
 | Ramez | `BE-AUTH-01`, `BE-ACCOUNT-01`, `BE-CHAT-01`, `BE-NOTIF-01` |
 | Amir | `BE-PROV-01`, `BE-DISC-01`, `BE-MEDIA-01` |
@@ -314,3 +314,15 @@ When any item changes:
 - See [DOCUMENT_AUTHORITY.md](DOCUMENT_AUTHORITY.md) for source authority and escalation.
 
 Last reconciled against the above source snapshot: 08 December 2026. Recheck live evidence before treating any item as closed.
+
+
+## 12. Approved Agent Workflow Governance Decision — 14 December 2026
+
+**Status: APPROVED — applies to Agent workflow and team delivery process.**
+
+- The only mandatory human PR review is the Team Leader's review of PRs authored by other team members.
+- A PR authored by Fahd74 requires no reviewer, second approval, or separate human PR review.
+- No other team member may be made an approval dependency for API/DTO contracts, database, security, cross-module integration, UI, or test decisions. Escalate a genuinely unresolved project decision only to the Team Leader.
+- Agents must execute relevant tests/checks they can actually run. CI/CD, external E2E systems, physical/manual checks, provider dashboards, and other checks unavailable to the Agent are not mandatory Agent-handoff blockers. Record them honestly as Not Run/Blocked/Skipped and disclose limitations; never report them as passed.
+- Task Owner final handoff is a delivery declaration, not a peer-review gate. The Team Leader PR review remains the only required peer review for non-Team-Leader-authored PRs.
+- This decision changes Agent workflow approval and handoff policy only. It does not amend SRS, product requirements, or technical behavior, and it does not permit claims of external integration or release readiness without evidence.
