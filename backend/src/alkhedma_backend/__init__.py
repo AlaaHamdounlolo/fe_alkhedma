@@ -6,12 +6,14 @@ from alkhedma_backend.api.accounts import accounts_blueprint
 from alkhedma_backend.api.authentication import auth_blueprint
 from alkhedma_backend.api.bookings import booking_blueprint
 from alkhedma_backend.api.health import health_blueprint
+from alkhedma_backend.api.provider_management import provider_management_blueprint
 from alkhedma_backend.application.accounts_profiles import AccountProfileService
 from alkhedma_backend.application.authentication import (
     AuthenticationOtpService,
     PasswordResetService,
     RegistrationService,
 )
+from alkhedma_backend.application.provider_management import ProviderManagementService
 from alkhedma_backend.application.booking import BookingService
 from alkhedma_backend.config import Config
 from alkhedma_backend.infrastructure.email import BrevoEmailProvider
@@ -24,6 +26,7 @@ from alkhedma_backend.modules.authentication.firestore_otp import FirestoreOtpCh
 from alkhedma_backend.modules.authentication.firestore_registration import FirestoreRegistrationStore
 from alkhedma_backend.modules.booking.firestore_booking import FirestoreBookingRepository
 from alkhedma_backend.modules.identity_access.service import FirestoreIdentityAccessService
+from alkhedma_backend.modules.provider_management.firestore_store import FirestoreProviderManagementStore
 from alkhedma_backend.reference_data import load_reference_catalogue
 
 
@@ -39,9 +42,11 @@ def create_app(config: type[Config] = Config) -> Flask:
     app.register_blueprint(auth_blueprint)
     app.register_blueprint(booking_blueprint)
     app.register_blueprint(accounts_blueprint)
+    app.register_blueprint(provider_management_blueprint)
     _configure_authentication(app)
     _configure_booking(app)
     _configure_accounts(app)
+    _configure_provider_management(app)
 
     return app
 
@@ -155,3 +160,23 @@ def _configure_accounts(app: Flask) -> None:
         app.logger.warning("account_profile_dependencies_unavailable")
         app.extensions["identity_access_service"] = None
         app.extensions["account_profile_service"] = None
+
+
+def _configure_provider_management(app: Flask) -> None:
+    provider_service = app.config.get("PROVIDER_MANAGEMENT_SERVICE")
+    if provider_service is not None:
+        app.extensions["provider_management_service"] = provider_service
+        return
+
+    if app.extensions.get("identity_access_service") is None:
+        app.extensions["provider_management_service"] = None
+        return
+
+    try:
+        db = get_firestore_client(app.config.get("FIREBASE_PROJECT_ID"))
+        app.extensions["provider_management_service"] = ProviderManagementService(
+            FirestoreProviderManagementStore(db)
+        )
+    except Exception:
+        app.logger.warning("provider_management_dependencies_unavailable")
+        app.extensions["provider_management_service"] = None
