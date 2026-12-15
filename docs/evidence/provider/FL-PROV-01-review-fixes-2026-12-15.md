@@ -24,7 +24,7 @@ These tests were added but could not be executed successfully in the available l
 | `flutter test --no-pub test/features/provider_setup/provider_setup_test.dart` | Blocked | Existing package config points to Flutter sources requiring language version 3.13 and packages requiring 3.14; installed Dart supports only 3.11. The test suite did not run. |
 | `flutter analyze --no-pub` | Blocked / no result | The same SDK mismatch emitted Flutter/package language-version errors. No clean analyzer result is available for this follow-up. |
 | Android/Figma screenshot comparison | Not Run | `flutter devices` found Windows, Chrome, and Edge only; no Android emulator or device was connected. No visual comparison is claimed. |
-| Authenticated real API read/write | Blocked | `SH-API-02` remains `Not Started` in the current Task Register. Provider screen currently creates `AuthTokenInterceptor()` without a Firebase token provider, and no authenticated non-production test environment/account is available to this run. Do not treat mocked repository/Cubit tests as live API integration. |
+| Authenticated real API read/write | Blocked | `SH-API-02` was merged into `main` (PR #44 is merged), but PR #44 explicitly records that Firebase Auth token-provider DI was not wired or verified. The Provider screen also creates `AuthTokenInterceptor()` without a token provider, and no authenticated non-production test environment/account is available to this run. The current Task Register still says `Not Started`, which is stale against the merged PR. Do not treat mocked repository/Cubit tests as live API integration. |
 
 ## Analyzer deprecation baseline
 
