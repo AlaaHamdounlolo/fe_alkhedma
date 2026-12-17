@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 
+import '../../../core/network/api_exceptions.dart';
 import '../../../core/tokens/app_spacing.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_text_field.dart';
+import '../../media/application/media_image_service.dart';
+import '../../media/data/media_repository.dart';
+import '../../media/domain/media_models.dart';
 import '../application/booking_request_cubit.dart';
 import '../data/booking_draft_repository.dart';
 import '../data/booking_request_repository.dart';
@@ -22,6 +27,10 @@ class BookingRequestRouteArgs {
     required this.draftPersistence,
     this.defaultAddress,
     this.pickImage,
+    this.mediaImageService,
+    this.mediaRepository,
+    this.mediaCompressionPolicy,
+    this.imageSource = ImageSource.gallery,
     this.onSubmitted,
   });
 
@@ -34,6 +43,10 @@ class BookingRequestRouteArgs {
   final BookingDraftPersistence draftPersistence;
   final BookingAddress? defaultAddress;
   final BookingImagePicker? pickImage;
+  final MediaImageService? mediaImageService;
+  final MediaRepository? mediaRepository;
+  final MediaCompressionPolicy? mediaCompressionPolicy;
+  final ImageSource imageSource;
   final ValueChanged<BookingCreationResult>? onSubmitted;
 }
 
@@ -48,6 +61,10 @@ class BookingRequestScreen extends StatefulWidget {
     required this.draftPersistence,
     this.defaultAddress,
     this.pickImage,
+    this.mediaImageService,
+    this.mediaRepository,
+    this.mediaCompressionPolicy,
+    this.imageSource = ImageSource.gallery,
     this.onSubmitted,
     super.key,
   });
@@ -61,6 +78,10 @@ class BookingRequestScreen extends StatefulWidget {
   final BookingDraftPersistence draftPersistence;
   final BookingAddress? defaultAddress;
   final BookingImagePicker? pickImage;
+  final MediaImageService? mediaImageService;
+  final MediaRepository? mediaRepository;
+  final MediaCompressionPolicy? mediaCompressionPolicy;
+  final ImageSource imageSource;
   final ValueChanged<BookingCreationResult>? onSubmitted;
 
   @override
@@ -80,6 +101,12 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
   late final TextEditingController _landmarkController;
   DateTime? _appointment;
   bool _useCustomAddress = false;
+  String? _mediaError;
+
+  bool get _canPickImage => widget.pickImage != null ||
+      (widget.mediaImageService != null &&
+          widget.mediaRepository != null &&
+          widget.mediaCompressionPolicy != null);
 
   @override
   void initState() {
@@ -177,12 +204,33 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
 
   Future<void> _pickImage() async {
     final picker = widget.pickImage;
-    if (picker == null || _cubit.state.draft.mediaAssetIds.isNotEmpty) return;
-    final mediaId = await picker();
-    if (!mounted || mediaId == null || mediaId.trim().isEmpty) return;
-    _updateDraft(
-      _cubit.state.draft.copyWith(mediaAssetIds: [mediaId.trim()]),
+    if (!_canPickImage || _cubit.state.draft.mediaAssetIds.isNotEmpty) return;
+    try {
+      final mediaId = picker != null
+          ? await picker()
+          : await _pickAndUploadImage();
+      if (!mounted || mediaId == null || mediaId.trim().isEmpty) return;
+      _updateDraft(
+        _cubit.state.draft.copyWith(mediaAssetIds: [mediaId.trim()]),
+      );
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _mediaError = error.message);
+    } on Object {
+      if (mounted) setState(() => _mediaError = 'تعذر تجهيز الصورة.');
+    }
+  }
+
+  Future<String?> _pickAndUploadImage() async {
+    final selection = await widget.mediaImageService!.pickAndCompress(
+      source: widget.imageSource,
+      policy: widget.mediaCompressionPolicy!,
     );
+    if (selection == null) return null;
+    final asset = await widget.mediaRepository!.uploadSelection(
+      selection: selection,
+      purpose: MediaPurpose.bookingRequest,
+    );
+    return asset.mediaAssetId;
   }
 
   @override
@@ -204,6 +252,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
               Text(widget.serviceName),
               const SizedBox(height: AppSpacing.lg),
               if (state.errorMessage != null) _ErrorBanner(state.errorMessage!),
+              if (_mediaError != null) _ErrorBanner(_mediaError!),
               AppTextField(
                 label: 'وصف المشكلة',
                 controller: _descriptionController,
@@ -318,7 +367,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                   onChanged: (_) => _updateCustomAddress(),
                 ),
               ],
-              if (widget.pickImage != null) ...[
+              if (_canPickImage) ...[
                 const SizedBox(height: AppSpacing.lg),
                 OutlinedButton.icon(
                   onPressed: state.isBusy ? null : _pickImage,

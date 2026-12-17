@@ -95,6 +95,10 @@ final GoRouter appRouter = GoRouter(
           draftPersistence: args.draftPersistence,
           defaultAddress: args.defaultAddress,
           pickImage: args.pickImage,
+          mediaImageService: args.mediaImageService,
+          mediaRepository: args.mediaRepository,
+          mediaCompressionPolicy: args.mediaCompressionPolicy,
+          imageSource: args.imageSource,
           onSubmitted: args.onSubmitted,
         );
       },
