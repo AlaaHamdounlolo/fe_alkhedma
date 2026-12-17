@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/network/api_exceptions.dart';
 import '../../../core/tokens/app_colors.dart';
 import '../../../core/tokens/app_spacing.dart';
 import '../../../core/tokens/app_typography.dart';
@@ -9,12 +10,24 @@ import '../../../core/widgets/app_card.dart';
 import '../application/booking_cubit.dart';
 import '../application/booking_state.dart';
 import '../domain/booking_models.dart';
+import '../../media/application/media_image_service.dart';
+import '../../media/data/media_repository.dart';
+import '../../media/domain/media_models.dart';
 import 'booking_status_badge.dart';
 
 class BookingDetailsScreen extends StatefulWidget {
-  const BookingDetailsScreen({required this.bookingId, super.key});
+  const BookingDetailsScreen({
+    required this.bookingId,
+    this.mediaImageService,
+    this.mediaRepository,
+    this.mediaCompressionPolicy,
+    super.key,
+  });
 
   final String bookingId;
+  final MediaImageService? mediaImageService;
+  final MediaRepository? mediaRepository;
+  final MediaCompressionPolicy? mediaCompressionPolicy;
 
   @override
   State<BookingDetailsScreen> createState() => _BookingDetailsScreenState();
@@ -25,12 +38,18 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   final TextEditingController _noteController = TextEditingController();
   final TextEditingController _clarificationController = TextEditingController();
   final TextEditingController _reasonDetailsController = TextEditingController();
+  final List<String> _clarificationMediaIds = [];
 
   BookingRejectionReason _selectedRejectionReason =
       BookingRejectionReason.serviceUnavailable;
   BookingCancellationReason _selectedCancellationReason =
       BookingCancellationReason.providerSchedulingConflict;
   DateTime? _proposedAppointment;
+
+  bool get _canAttachClarificationMedia =>
+      widget.mediaImageService != null &&
+      widget.mediaRepository != null &&
+      widget.mediaCompressionPolicy != null;
 
   @override
   void dispose() {
@@ -364,6 +383,19 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                 labelText: 'نص الاستفسار',
               ),
             ),
+            if (_canAttachClarificationMedia) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text('الصور المرفقة: ${_clarificationMediaIds.length}/3'),
+              const SizedBox(height: AppSpacing.xs),
+              AppButton(
+                label: 'إرفاق صور',
+                expand: false,
+                onPressed: state.isSubmitting ||
+                        _clarificationMediaIds.length >= 3
+                    ? null
+                    : () => _pickClarificationMedia(booking),
+              ),
+            ],
             const SizedBox(height: AppSpacing.sm),
             AppButton(
               label: 'إرسال طلب استفسار',
@@ -372,6 +404,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                   : () => context.read<BookingCubit>().requestClarification(
                         booking: booking,
                         text: _clarificationController.text,
+                      mediaIds: _clarificationMediaIds,
                       ),
             ),
           ],
@@ -428,6 +461,39 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _pickClarificationMedia(Booking booking) async {
+    try {
+      final remaining = 3 - _clarificationMediaIds.length;
+      final selections = await widget.mediaImageService!.pickAndCompressMany(
+        policy: widget.mediaCompressionPolicy!,
+        limit: remaining,
+      );
+      for (final selection in selections) {
+        final asset = await widget.mediaRepository!.uploadSelection(
+          selection: selection,
+          purpose: MediaPurpose.bookingClarificationRequest,
+          bookingId: booking.id,
+        );
+        if (_clarificationMediaIds.length < 3) {
+          _clarificationMediaIds.add(asset.mediaAssetId);
+        }
+      }
+      if (mounted) setState(() {});
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      }
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر رفع صور التوضيح.')),
+        );
+      }
+    }
   }
 
   Widget _buildRejectOrCancelSection(
