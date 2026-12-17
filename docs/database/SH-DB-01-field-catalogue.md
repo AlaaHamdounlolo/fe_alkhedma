@@ -60,6 +60,15 @@ The mapping follows Architecture §§18.2–18.6 and the accepted Reviews routes
 
 The Provider Reviews query filters by `providerAccountId`, orders by `createdAt` descending then document ID ascending, and uses an opaque signed cursor. The corresponding `reviews` composite index is in `firestore.indexes.json`. No customer email/phone, Booking address/content, profile snapshot, media reference, moderation state, or Review status is stored or returned.
 
+## BE-NOTIF-01 — Notifications fields implemented
+
+The following fields are written by the device-registration and technical send-log stores. They were exercised against the Firestore Emulator in `backend/tests/test_notifications_emulator.py`. Firestore datetimes are stored as UTC Timestamps; optional fields are omitted unless the source writes them. The device token is write-only: it is stored server-side and never returned by the API.
+
+| Document path | Fields and constraints | Behavior / evidence |
+|---|---|---|
+| `deviceRegistrations/{deviceId}` | Required `deviceRegistrationId` string (equal to `deviceId`), `deviceId` string, `accountId` string, `fcmToken` string, `active` boolean, `createdAt` Timestamp, `updatedAt` Timestamp. Optional `deactivatedAt` Timestamp, written only when the installation is deactivated. | One record per app installation; the document ID is the installation `deviceId`. A live (`active == true`) installation bound to another account cannot be re-bound (ownership conflict). A deactivated installation may be reactivated by another account, preserving the original `createdAt`. `list_active` returns only `active == true` records with a string `fcmToken`, sorted by `deviceId`. |
+| `notificationSendLogs/{sendLogId}` | Required `notificationLogId` string (equal to the document ID), `notificationId` string, `eventType` string, `bookingId` string, `recipientAccountId` string, `deviceId` string, `status` string, `attemptedAt` Timestamp, `completedAt` Timestamp or null, `failureCategory` string or null, `providerMessageId` string or null. | Technical send-attempt log, separate from business state. `status` is `Attempted` then `Sent` or `Failed`. `eventType` is one of the approved SRS v2.1 event families (`bookingRequested`, `offerSubmitted`, `offerResponded`, `clarificationRequested`, `clarificationResponded`, `appointmentProposed`, `appointmentResponded`, `bookingAccepted`, `bookingRejected`, `bookingCancelled`, `bookingExecutionStatusChanged`); chat-message events are excluded. `failureCategory` is one of `invalidToken`, `senderMismatch`, `quotaExceeded`, `authError`, `providerFailure`. No fixed retention, TTL, or automatic deletion is defined. |
+
 ## Schema sections assigned to implementing Backend tasks
 
 Architecture §18.8 requires exact field definitions, types, required/optional/null behavior, validation limits, allowed enum values, and timestamps for every document. The following logical paths remain incomplete in this catalogue and are assigned as follows. Each task Owner documents only paths implemented by that task and marks unresolved schema details as open; no fields or constraints may be invented.
@@ -68,7 +77,7 @@ Architecture §18.8 requires exact field definitions, types, required/optional/n
 - Chat: `bookingChats` and `bookingChats/{bookingId}/messages` — `BE-CHAT-01` (Owner: Ramez). **Section completed above**; the aggregate-root field set stays flagged as open.
 - Reviews: `reviews` and `providerRatingSummaries` — `BE-REV-01` (Owner: Fares).
 - Media: `mediaAssets` — `BE-MEDIA-01` (Owner: Amir).
-- Device registration and notification send-log: `deviceRegistrations/{deviceId}` and `notificationSendLogs/{sendLogId}` — `BE-NOTIF-01` (Owner: Ramez). The send-log path is approved; automatic 30-day deletion/TTL is not. Remove the legacy `retentionExpiresAt` field from the implementation before treating this catalogue section as complete.
+- Device registration and notification send-log: `deviceRegistrations/{deviceId}` and `notificationSendLogs/{sendLogId}` — `BE-NOTIF-01` (Owner: Ramez); implementation-backed fields are recorded in the section above. The send-log path is approved; no fixed retention, TTL, or automatic deletion is defined.
 
 Do not treat this inventory as approval to implement undocumented fields. The owning Backend capability must agree on its document schema and API contract before adding a writer. Under the approved Project Owner decision, each listed Backend task Owner contributes its catalogue section as part of that task's handoff. SH-DB-01 closure is based on completion of those assigned sections plus its other acceptance evidence; separate catalogue acceptance from Amir is not required. Amir remains the registered SH-DB-01 WBS Owner.
 
