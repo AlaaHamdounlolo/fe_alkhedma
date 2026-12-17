@@ -34,13 +34,14 @@ class BookingRequestState {
     String? errorMessage,
     bool clearError = false,
     BookingCreationResult? result,
+    bool clearResult = false,
   }) => BookingRequestState(
     draft: draft ?? this.draft,
     isSavingDraft: isSavingDraft ?? this.isSavingDraft,
     isSubmitting: isSubmitting ?? this.isSubmitting,
     validationErrors: validationErrors ?? this.validationErrors,
     errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
-    result: result ?? this.result,
+    result: clearResult ? null : result ?? this.result,
   );
 }
 
@@ -70,7 +71,36 @@ class BookingRequestCubit extends Cubit<BookingRequestState> {
   String? _idempotencyKey;
 
   void updateDraft(BookingRequestDraft draft) {
-    emit(state.copyWith(draft: draft, validationErrors: const {}, clearError: true));
+    emit(
+      state.copyWith(
+        draft: draft,
+        validationErrors: const {},
+        clearError: true,
+        clearResult: true,
+      ),
+    );
+  }
+
+  Future<StoredBookingDraft?> restoreDraft() async {
+    try {
+      final stored = await _draftPersistence.loadLatest(
+        ownerUid: _ownerUid,
+        providerId: state.draft.providerId,
+      );
+      if (stored == null) return null;
+      emit(
+        state.copyWith(
+          draft: stored.draft,
+          validationErrors: const {},
+          clearError: true,
+          clearResult: true,
+        ),
+      );
+      return stored;
+    } catch (error) {
+      emit(state.copyWith(errorMessage: _messageFor(error)));
+      return null;
+    }
   }
 
   Future<void> saveDraft() async {
@@ -115,6 +145,9 @@ class BookingRequestCubit extends Cubit<BookingRequestState> {
         draft: state.draft,
         idempotencyKey: _idempotencyKey!,
       );
+      // A successful command is a new submission boundary. Explicit retries
+      // after an error keep the old key, but the next new submit gets a key.
+      _idempotencyKey = null;
       emit(state.copyWith(isSubmitting: false, result: result));
       return true;
     } catch (error) {

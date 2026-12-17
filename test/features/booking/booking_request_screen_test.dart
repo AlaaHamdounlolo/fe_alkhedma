@@ -21,6 +21,7 @@ void main() {
           ownerUid: 'customer-1',
           repository: BookingRequestRepository(_FakeRemote()),
           draftPersistence: _FakeDraftPersistence(),
+          pickImage: () async => 'media-1',
         ),
       ),
     );
@@ -28,6 +29,11 @@ void main() {
     expect(find.text('طلب خدمة'), findsOneWidget);
     expect(find.text('وصف المشكلة'), findsOneWidget);
     expect(find.text('إرسال طلب الحجز'), findsOneWidget);
+    expect(find.text('إضافة صورة واحدة اختيارية'), findsOneWidget);
+
+    await tester.tap(find.text('إضافة صورة واحدة اختيارية'));
+    await tester.pump();
+    expect(find.text('تمت إضافة صورة واحدة'), findsOneWidget);
 
     await tester.tap(find.text('إرسال طلب الحجز'));
     await tester.pump();
