@@ -46,6 +46,36 @@ class MediaImageService {
     final file = await _picker.pickImage(source: source);
     if (file == null) return null;
 
+    return _compressFile(file, policy);
+  }
+
+  Future<List<MediaImageSelection>> pickAndCompressMany({
+    required MediaCompressionPolicy policy,
+    required int limit,
+  }) async {
+    if (limit < 1 || limit > 3) {
+      throw const ApiException(
+        message: 'عدد الصور المسموح به يجب أن يكون من 1 إلى 3.',
+        code: 'MEDIA_COUNT_INVALID',
+      );
+    }
+
+    final files = limit == 1
+        ? [await _picker.pickImage(source: ImageSource.gallery)]
+        : await _picker.pickMultiImage(limit: limit);
+    final selections = <MediaImageSelection>[];
+    for (final file in files) {
+      if (file == null) continue;
+      selections.add(await _compressFile(file, policy));
+    }
+    return selections;
+  }
+
+  Future<MediaImageSelection> _compressFile(
+    XFile file,
+    MediaCompressionPolicy policy,
+  ) async {
+
     final sourceBytes = await file.readAsBytes();
     if (sourceBytes.isEmpty || sourceBytes.length > maxSourceBytes) {
       throw const ApiException(
