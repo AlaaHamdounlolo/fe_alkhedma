@@ -68,6 +68,33 @@ void main() {
     );
     await server.close(force: true);
   });
+
+  test('deletes an asset through the authorized cleanup endpoint', () async {
+    String? method;
+    String? path;
+    String? authorization;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      method = request.method;
+      path = request.uri.path;
+      authorization = request.headers.value(HttpHeaders.authorizationHeader);
+      request.response.statusCode = HttpStatus.noContent;
+      await request.response.close();
+    });
+
+    final client = ApiClient(
+      baseUrl: 'http://${server.address.address}:${server.port}',
+      authInterceptor: const AuthTokenInterceptor(
+        tokenProvider: _tokenProvider,
+      ),
+    );
+    await MediaRepository(client).delete('media-1');
+
+    await server.close(force: true);
+    expect(method, 'DELETE');
+    expect(path, '/api/v1/media/media-1');
+    expect(authorization, 'Bearer test-token');
+  });
 }
 
 Future<String?> _tokenProvider({bool forceRefresh = false}) async => 'test-token';
