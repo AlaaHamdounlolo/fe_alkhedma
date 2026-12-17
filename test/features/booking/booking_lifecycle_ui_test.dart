@@ -128,6 +128,19 @@ class _FakeBookingRepository implements BookingRepository {
   }
 
   @override
+  Future<Booking> respondToClarification({
+    required String bookingId,
+    required String clarificationId,
+    required int expectedVersion,
+    required String idempotencyKey,
+    String? text,
+    List<String> mediaIds = const [],
+  }) async {
+    initialBooking = initialBooking.copyWith(version: expectedVersion + 1);
+    return initialBooking;
+  }
+
+  @override
   Future<Booking> rejectBooking({
     required String bookingId,
     required BookingRejectionReason reason,

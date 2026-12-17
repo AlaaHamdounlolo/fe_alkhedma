@@ -239,6 +239,40 @@ class BookingCubit extends Cubit<BookingState> {
     );
   }
 
+  Future<void> respondToClarification({
+    required Booking booking,
+    required String clarificationId,
+    String? text,
+    List<String> mediaIds = const [],
+  }) async {
+    final cleanText = text?.trim() ?? '';
+    if (cleanText.isEmpty && mediaIds.isEmpty) {
+      emit(
+        state.copyWith(
+          validationMessage: 'أدخل الرد أو أرفق صورة قبل الإرسال.',
+        ),
+      );
+      return;
+    }
+    if (mediaIds.length > 1) {
+      emit(
+        state.copyWith(validationMessage: 'يمكن إرفاق صورة واحدة فقط في الرد.'),
+      );
+      return;
+    }
+    await _runMutation(
+      booking: booking,
+      action: (key) => _repository.respondToClarification(
+        bookingId: booking.id,
+        clarificationId: clarificationId,
+        expectedVersion: booking.version,
+        idempotencyKey: key,
+        text: cleanText.isEmpty ? null : cleanText,
+        mediaIds: mediaIds,
+      ),
+    );
+  }
+
   Future<void> rejectBooking({
     required Booking booking,
     required BookingRejectionReason reason,

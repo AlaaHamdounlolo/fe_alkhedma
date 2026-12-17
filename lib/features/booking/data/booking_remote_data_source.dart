@@ -154,6 +154,25 @@ class BookingRemoteDataSource implements BookingRepository {
     );
   }
 
+  Future<Booking> respondToClarification({
+    required String bookingId,
+    required String clarificationId,
+    required int expectedVersion,
+    required String idempotencyKey,
+    String? text,
+    List<String> mediaIds = const [],
+  }) async {
+    return _postBookingAction(
+      path: '/api/v1/bookings/$bookingId/clarifications/$clarificationId/response',
+      expectedVersion: expectedVersion,
+      idempotencyKey: idempotencyKey,
+      body: {
+        if (text != null) 'text': text,
+        if (mediaIds.isNotEmpty) 'mediaAssetIds': mediaIds,
+      },
+    );
+  }
+
   @override
   Future<Booking> rejectBooking({
     required String bookingId,
