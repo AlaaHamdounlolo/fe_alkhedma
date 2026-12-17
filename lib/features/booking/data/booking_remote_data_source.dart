@@ -149,7 +149,7 @@ class BookingRemoteDataSource implements BookingRepository {
       idempotencyKey: idempotencyKey,
       body: {
         if (text != null) 'text': text,
-        if (mediaIds.isNotEmpty) 'mediaIds': mediaIds,
+        if (mediaIds.isNotEmpty) 'mediaAssetIds': mediaIds,
       },
     );
   }
