@@ -10,7 +10,13 @@
 - Replacing a service asserts that one selected service representation is saved through the service section.
 - Canceling a section edit restores the saved service and price values.
 - Provider Cubit error scenarios cover server validation (422 with field errors), forbidden (403), network failure, and timeout. Each asserts that edited input remains available after failure.
-- Server field errors are shown inline only when their keys match a Provider form field; unknown keys remain available through the section-level API message.
+- Server field errors are translated from Provider wire keys (`startingPricePiastres`, `workingDays[...]`) to Provider form keys (`startingPriceEgp`, `weekdays`, `periods`).
+- Known Provider validation codes are shown as Arabic field messages; unknown keys remain available through the section-level API message.
+- The focused tests cover wire-key translation for price and nested schedule validation errors.
+
+## Follow-up implementation
+
+The Cubit now maps Provider API validation codes and field paths to Arabic, UI-safe messages. Raw English transport messages and unsupported wire fields are no longer rendered directly by the Provider form.
 
 These tests were added but could not be executed successfully in the available local toolchain.
 
