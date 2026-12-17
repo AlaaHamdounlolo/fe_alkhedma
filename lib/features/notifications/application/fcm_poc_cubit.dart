@@ -150,6 +150,8 @@ class FcmPocCubit extends Cubit<FcmPocState> {
     String? token;
     if (settings.authorizationStatus == AuthorizationStatus.authorized ||
         settings.authorizationStatus == AuthorizationStatus.provisional) {
+      // The Backend contract still expects the FCM registration token.
+      // ignore: deprecated_member_use
       token = await messaging.getToken();
     }
 
@@ -176,6 +178,7 @@ class FcmPocCubit extends Cubit<FcmPocState> {
         ),
       );
     });
+    // ignore: deprecated_member_use
     _tokenSubscription ??= _messaging!.onTokenRefresh.listen((token) {
       emit(state.copyWith(token: token));
     });
