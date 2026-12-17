@@ -3,6 +3,7 @@ import 'dart:io';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exceptions.dart';
 import '../../../core/network/api_models.dart';
+import '../application/media_image_service.dart';
 import '../domain/media_models.dart';
 
 typedef MediaUploadExecutor = Future<int> Function({
@@ -65,6 +66,19 @@ class MediaRepository {
       ),
     );
     return MediaAsset.fromJson(_dataMap(response));
+  }
+
+  Future<MediaAsset> uploadSelection({
+    required MediaImageSelection selection,
+    required MediaPurpose purpose,
+    String? bookingId,
+  }) {
+    return upload(
+      purpose: purpose,
+      contentType: selection.contentType,
+      bytes: selection.bytes,
+      bookingId: bookingId,
+    );
   }
 
   Future<MediaDownload> getDownloadUrl(String mediaAssetId) async {
