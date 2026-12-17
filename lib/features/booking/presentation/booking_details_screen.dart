@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/network/api_exceptions.dart';
 import '../../../core/tokens/app_colors.dart';
@@ -18,6 +19,7 @@ import 'booking_status_badge.dart';
 class BookingDetailsScreen extends StatefulWidget {
   const BookingDetailsScreen({
     required this.bookingId,
+    this.isCustomer = false,
     this.mediaImageService,
     this.mediaRepository,
     this.mediaCompressionPolicy,
@@ -25,6 +27,7 @@ class BookingDetailsScreen extends StatefulWidget {
   });
 
   final String bookingId;
+  final bool isCustomer;
   final MediaImageService? mediaImageService;
   final MediaRepository? mediaRepository;
   final MediaCompressionPolicy? mediaCompressionPolicy;
@@ -38,7 +41,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   final TextEditingController _noteController = TextEditingController();
   final TextEditingController _clarificationController = TextEditingController();
   final TextEditingController _reasonDetailsController = TextEditingController();
+  final TextEditingController _clarificationResponseController =
+      TextEditingController();
   final List<String> _clarificationMediaIds = [];
+  String? _clarificationResponseMediaId;
 
   BookingRejectionReason _selectedRejectionReason =
       BookingRejectionReason.serviceUnavailable;
@@ -56,6 +62,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     _counterOfferController.dispose();
     _noteController.dispose();
     _clarificationController.dispose();
+    _clarificationResponseController.dispose();
     _reasonDetailsController.dispose();
     super.dispose();
   }
@@ -209,7 +216,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                   const SizedBox(height: AppSpacing.md),
                   _buildAppointmentSection(context, state, booking),
                   const SizedBox(height: AppSpacing.md),
-                  _buildClarificationSection(context, state, booking),
+                  if (!widget.isCustomer)
+                    _buildClarificationSection(context, state, booking),
+                  if (widget.isCustomer)
+                    _buildClarificationResponseSection(context, state, booking),
                   const SizedBox(height: AppSpacing.md),
                   _buildExecutionSection(context, state, booking),
                   const SizedBox(height: AppSpacing.md),
@@ -463,6 +473,66 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     );
   }
 
+  Widget _buildClarificationResponseSection(
+    BuildContext context,
+    BookingState state,
+    Booking booking,
+  ) {
+    final openClarifications = booking.clarifications
+        .where((item) => item.isOpen)
+        .toList();
+    if (openClarifications.isEmpty) return const SizedBox.shrink();
+    final clarification = openClarifications.first;
+
+    return AppCard(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('الرد على استفسار مقدم الخدمة', style: AppTypography.headingSection),
+            if (clarification.text != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(clarification.text!),
+            ],
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _clarificationResponseController,
+              decoration: const InputDecoration(labelText: 'الرد'),
+            ),
+            if (_canAttachClarificationMedia) ...[
+              const SizedBox(height: AppSpacing.sm),
+              AppButton(
+                label: _clarificationResponseMediaId == null
+                    ? 'إرفاق صورة واحدة'
+                    : 'تم إرفاق صورة واحدة',
+                expand: false,
+                onPressed: state.isSubmitting ||
+                        _clarificationResponseMediaId != null
+                    ? null
+                    : () => _pickClarificationResponseMedia(booking),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.sm),
+            AppButton(
+              label: 'إرسال الرد',
+              onPressed: state.isSubmitting
+                  ? null
+                  : () => context.read<BookingCubit>().respondToClarification(
+                        booking: booking,
+                        clarificationId: clarification.id,
+                        text: _clarificationResponseController.text,
+                        mediaIds: _clarificationResponseMediaId == null
+                            ? const []
+                            : [_clarificationResponseMediaId!],
+                      ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _pickClarificationMedia(Booking booking) async {
     try {
       final remaining = 3 - _clarificationMediaIds.length;
@@ -491,6 +561,34 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('تعذر رفع صور التوضيح.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _pickClarificationResponseMedia(Booking booking) async {
+    try {
+      final selection = await widget.mediaImageService!.pickAndCompress(
+        source: ImageSource.gallery,
+        policy: widget.mediaCompressionPolicy!,
+      );
+      if (selection == null) return;
+      final asset = await widget.mediaRepository!.uploadSelection(
+        selection: selection,
+        purpose: MediaPurpose.bookingClarificationResponse,
+        bookingId: booking.id,
+      );
+      if (mounted) setState(() => _clarificationResponseMediaId = asset.mediaAssetId);
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      }
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر رفع صورة الرد.')),
         );
       }
     }
