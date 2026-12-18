@@ -6,6 +6,8 @@ import '../network/firebase_auth_token_provider.dart';
 import '../../features/authentication/application/auth_cubit.dart';
 import '../../features/authentication/data/auth_repository.dart';
 import '../../features/chat/chat_repository_factory.dart';
+import '../../features/reviews/data/api_review_repository.dart';
+import '../../features/reviews/domain/review_repository.dart';
 
 final sl = GetIt.instance;
 
@@ -52,6 +54,11 @@ Future<void> initDependencies({
   if (!sl.isRegistered<ChatRepositoryFactory>()) {
     sl.registerLazySingleton<ChatRepositoryFactory>(
       () => ChatRepositoryFactory(apiClient: sl<ApiClient>()),
+    );
+  }
+  if (!sl.isRegistered<ReviewRepository>()) {
+    sl.registerLazySingleton<ReviewRepository>(
+      () => ApiReviewRepository(sl<ApiClient>()),
     );
   }
 }
