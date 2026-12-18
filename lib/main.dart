@@ -12,7 +12,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Bloc.observer = const AppBlocObserver();
   await FirebaseConfiguration.initialize();
-  await initDependencies(includeBookingDependencies: true);
+  await initDependencies(
+    includeBookingDependencies: true,
+    includeNotificationDependencies: true,
+  );
   runApp(const FeAlkhedmaApp());
 }
 
