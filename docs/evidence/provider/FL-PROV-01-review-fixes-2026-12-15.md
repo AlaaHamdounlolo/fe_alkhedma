@@ -43,3 +43,8 @@ The previously reported five `material.dart` deprecation info messages break dow
 ## Handoff
 
 Keep the follow-up PR in Draft until the unrelated Booking test failure is resolved, analyzer output is captured, and visual/API evidence is available. Android/Figma review and live API integration remain Not Run as described above.
+
+## Current recheck — 19 Dec 2026
+
+- `flutter test test/features/provider_setup/provider_setup_test.dart` passed all 10 tests on the current PR branch.
+- `flutter analyze --no-pub` was rerun and reported the same 109 repository-baseline issues; the blocking diagnostics remain in the Booking remote-data layer, not the Provider changes.
