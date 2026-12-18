@@ -5,12 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/tokens/app_spacing.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_state_view.dart';
-import '../../../core/di/injection_container.dart';
-import '../../../core/router/app_router.dart';
 import '../application/auth_cubit.dart';
-import '../../booking/data/booking_draft_repository.dart';
-import '../../booking/data/booking_request_repository.dart';
-import '../../booking/presentation/booking_request_screen.dart';
 import 'sign_in_screen.dart';
 
 class AuthGateScreen extends StatefulWidget {
@@ -155,28 +150,6 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
                 onPressed: () => context.push('/fcm-poc'),
                 leading: const Icon(Icons.notifications_active_outlined),
               ),
-              if (state.account!.isCustomer) ...[
-                const SizedBox(height: AppSpacing.md),
-                AppButton(
-                  expand: false,
-                  label: 'فتح نموذج طلب حجز',
-                  onPressed: () => context.push(
-                    AppRoutes.bookingRequest,
-                    extra: BookingRequestRouteArgs(
-                      // This is a navigation smoke path until Discovery supplies
-                      // the selected Provider and service IDs.
-                      providerId: 'provider-1',
-                      providerServiceId: 'provider-1',
-                      providerName: 'مقدم خدمة تجريبي',
-                      serviceName: 'خدمة منزلية',
-                      ownerUid: state.account!.accountId,
-                      repository: sl<BookingRequestRepository>(),
-                      draftPersistence: sl<BookingDraftPersistence>(),
-                    ),
-                  ),
-                  leading: const Icon(Icons.add_task_outlined),
-                ),
-              ],
               if (state.account!.isProvider) ...[
                 const SizedBox(height: AppSpacing.md),
                 AppButton(

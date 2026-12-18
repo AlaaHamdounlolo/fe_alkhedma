@@ -47,7 +47,8 @@ void main() {
     'generates a new idempotency key after a successful submission',
     () async {
       final remote = _FakeRemote();
-      final cubit = _createCubit(remote, _FakeDraftPersistence());
+      final drafts = _FakeDraftPersistence();
+      final cubit = _createCubit(remote, drafts);
       cubit.updateDraft(_validDraft());
 
       expect(await cubit.submit(), isTrue);
@@ -57,6 +58,7 @@ void main() {
       expect(await cubit.submit(), isTrue);
       expect(remote.idempotencyKeys, hasLength(2));
       expect(remote.idempotencyKeys.first, isNot(remote.idempotencyKeys.last));
+      expect(drafts.deleteCalls, 2);
       await cubit.close();
     },
   );
@@ -83,7 +85,10 @@ void main() {
     cubit.updateDraft(_validDraft());
 
     expect(await cubit.submit(), isFalse);
-    expect(cubit.state.validationErrors['problemDescription'], 'الوصف غير صالح');
+    expect(
+      cubit.state.validationErrors['problemDescription'],
+      'الوصف غير صالح',
+    );
     await cubit.close();
   });
 }
@@ -142,6 +147,7 @@ class _FakeDraftPersistence implements BookingDraftPersistence {
   final saved = <BookingRequestDraft>[];
   StoredBookingDraft? stored;
   int loadCalls = 0;
+  int deleteCalls = 0;
 
   @override
   Future<void> save({
@@ -161,5 +167,13 @@ class _FakeDraftPersistence implements BookingDraftPersistence {
   }) async {
     loadCalls++;
     return stored;
+  }
+
+  @override
+  Future<void> delete({
+    required String ownerUid,
+    required String draftId,
+  }) async {
+    deleteCalls++;
   }
 }

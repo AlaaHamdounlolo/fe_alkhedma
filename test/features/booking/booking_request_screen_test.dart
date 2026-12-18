@@ -28,6 +28,11 @@ void main() {
 
     expect(find.text('طلب خدمة'), findsOneWidget);
     expect(find.text('وصف المشكلة'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('إرسال طلب الحجز'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('إرسال طلب الحجز'), findsOneWidget);
     expect(find.text('إضافة صورة واحدة اختيارية'), findsOneWidget);
 
@@ -37,6 +42,11 @@ void main() {
 
     await tester.tap(find.text('إرسال طلب الحجز'));
     await tester.pump();
+    await tester.scrollUntilVisible(
+      find.text('اكتبي وصف المشكلة.'),
+      -400,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('اكتبي وصف المشكلة.'), findsOneWidget);
   });
 }
@@ -46,7 +56,11 @@ class _FakeRemote implements BookingRequestRemoteDataSource {
   Future<Map<String, dynamic>> create(
     Map<String, dynamic> body, {
     required RequestOptions options,
-  }) async => const {'bookingId': 'booking-1', 'status': 'pending', 'version': 1};
+  }) async => const {
+    'bookingId': 'booking-1',
+    'status': 'pending',
+    'version': 1,
+  };
 }
 
 class _FakeDraftPersistence implements BookingDraftPersistence {
@@ -64,4 +78,10 @@ class _FakeDraftPersistence implements BookingDraftPersistence {
     required String ownerUid,
     required String providerId,
   }) async => null;
+
+  @override
+  Future<void> delete({
+    required String ownerUid,
+    required String draftId,
+  }) async {}
 }

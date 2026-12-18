@@ -117,10 +117,7 @@ class BookingRequestCubit extends Cubit<BookingRequestState> {
       emit(state.copyWith(isSavingDraft: false));
     } catch (error) {
       emit(
-        state.copyWith(
-          isSavingDraft: false,
-          errorMessage: _messageFor(error),
-        ),
+        state.copyWith(isSavingDraft: false, errorMessage: _messageFor(error)),
       );
     }
   }
@@ -145,6 +142,12 @@ class BookingRequestCubit extends Cubit<BookingRequestState> {
         draft: state.draft,
         idempotencyKey: _idempotencyKey!,
       );
+      try {
+        await _draftPersistence.delete(ownerUid: _ownerUid, draftId: _draftId);
+      } catch (_) {
+        // The confirmed booking must not be reported as failed because local
+        // cleanup could not complete. The draft store remains encrypted.
+      }
       // A successful command is a new submission boundary. Explicit retries
       // after an error keep the old key, but the next new submit gets a key.
       _idempotencyKey = null;

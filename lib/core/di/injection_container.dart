@@ -20,6 +20,7 @@ Future<void> initDependencies({
   TokenProvider? tokenProvider,
   bool includeBookingDependencies = false,
   bool includeNotificationDependencies = false,
+  Future<EncryptedStorageService> Function()? openStorage,
 }) async {
   if (!sl.isRegistered<AppConfig>()) {
     sl.registerLazySingleton<AppConfig>(
@@ -68,7 +69,8 @@ Future<void> initDependencies({
     sl.registerLazySingleton<AuthCubit>(
       () => AuthCubit(
         sl<AuthRepository>(),
-        notificationLifecycle: sl.isRegistered<NotificationAuthLifecycleAdapter>()
+        notificationLifecycle:
+            sl.isRegistered<NotificationAuthLifecycleAdapter>()
             ? sl<NotificationAuthLifecycleAdapter>()
             : null,
       ),
@@ -76,9 +78,13 @@ Future<void> initDependencies({
   }
   if (includeBookingDependencies) {
     if (!sl.isRegistered<EncryptedStorageService>()) {
-      sl.registerSingleton<EncryptedStorageService>(
-        await EncryptedStorageService.open(),
-      );
+      try {
+        sl.registerSingleton<EncryptedStorageService>(
+          await (openStorage ?? EncryptedStorageService.open)(),
+        );
+      } catch (_) {
+        // Keep startup alive, but do not silently downgrade to plaintext.
+      }
     }
     if (!sl.isRegistered<BookingRequestRepository>()) {
       sl.registerLazySingleton<BookingRequestRepository>(
@@ -88,9 +94,15 @@ Future<void> initDependencies({
       );
     }
     if (!sl.isRegistered<BookingDraftPersistence>()) {
-      sl.registerLazySingleton<BookingDraftPersistence>(
-        () => EncryptedBookingDraftPersistence(sl<EncryptedStorageService>()),
-      );
+      if (sl.isRegistered<EncryptedStorageService>()) {
+        sl.registerLazySingleton<BookingDraftPersistence>(
+          () => EncryptedBookingDraftPersistence(sl<EncryptedStorageService>()),
+        );
+      } else {
+        sl.registerSingleton<BookingDraftPersistence>(
+          const UnavailableBookingDraftPersistence(),
+        );
+      }
     }
   }
   if (!sl.isRegistered<ChatRepositoryFactory>()) {
