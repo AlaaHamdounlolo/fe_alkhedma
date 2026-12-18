@@ -15,13 +15,13 @@
 
 | Check | Result | Evidence / limitation |
 |---|---|---|
-| Focused FL-BOOK tests | Passed | 18 tests passed: DI storage guard, draft persistence, draft restore, idempotency, validation, image limit and booking screen. |
-| `flutter test test/core/di/api_client_injection_test.dart test/features/booking/booking_draft_repository_test.dart test/features/booking/booking_request_cubit_test.dart test/features/booking/booking_request_validator_test.dart test/features/booking/booking_request_screen_test.dart` | Previously passed; rerun blocked | The latest rerun did not produce output because the local Flutter tool remained blocked on its cache lock; no new pass is claimed. |
+| Focused FL-BOOK tests | Passed | 18 tests passed after removing notification changes from this branch: DI storage guard, draft persistence, draft restore, idempotency, validation, image limit and booking screen. |
+| `flutter test test/core/di/api_client_injection_test.dart test/features/booking/booking_draft_repository_test.dart test/features/booking/booking_request_cubit_test.dart test/features/booking/booking_request_validator_test.dart test/features/booking/booking_request_screen_test.dart` | Passed | 18 tests passed in the Windows worktree. |
 | Full `flutter test` | Not rerun after this latest change | The earlier full run had 107 passing tests. A fresh run is still required after the latest changes. |
-| `flutter analyze` | Blocked/timeout | The command produced no output and was stopped after the Flutter cache lock remained held; no analyzer pass is claimed. |
+| `flutter analyze` | Failed on existing repository errors | 109 issues were reported. Blocking errors are in `booking_remote_data_source.dart` and `booking_repository_impl.dart` (missing `dio`/stale Booking symbols), outside the cleanup in this PR. |
 | Live Booking API | Not Run | No authenticated non-production API environment/account evidence was captured. |
 | Android/RTL visual review | Not Run | No Android device/emulator screenshot evidence was captured in this run. |
 
 ## Review status
 
-PR #82 remains Draft until the full suite, analyzer, live API and visual/device evidence are recorded. The image-picker criterion is explicitly deferred to the Media integration dependency rather than using a fake Provider or unapproved implementation.
+PR #82 remains Draft until the full suite, live API and visual/device evidence are recorded. The branch no longer carries the notification lifecycle changes from #85, and the customer-facing fake-provider entry is absent. The image-picker criterion is explicitly deferred to the Media integration dependency rather than using a fake Provider or unapproved implementation.
