@@ -105,7 +105,8 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
   bool _useCustomAddress = false;
   String? _mediaError;
 
-  bool get _canPickImage => widget.pickImage != null ||
+  bool get _canPickImage =>
+      widget.pickImage != null ||
       (_resolvedMediaImageService != null &&
           _resolvedMediaRepository != null &&
           widget.mediaCompressionPolicy != null);
@@ -162,7 +163,8 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
   void _updateDraft(BookingRequestDraft draft) => _cubit.updateDraft(draft);
 
   void _updateCustomAddress() {
-    final current = _cubit.state.draft.serviceAddress ??
+    final current =
+        _cubit.state.draft.serviceAddress ??
         const BookingAddress(
           governorateId: '',
           cityArea: '',
@@ -207,9 +209,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
       time.minute,
     );
     setState(() => _appointment = selected);
-    _updateDraft(
-      _cubit.state.draft.copyWith(requestedAppointmentAt: selected),
-    );
+    _updateDraft(_cubit.state.draft.copyWith(requestedAppointmentAt: selected));
   }
 
   Future<void> _pickImage() async {
@@ -257,7 +257,10 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
           body: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              Text(widget.providerName, style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                widget.providerName,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: AppSpacing.xs),
               Text(widget.serviceName),
               const SizedBox(height: AppSpacing.lg),
@@ -277,11 +280,12 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
               AppTextField(
                 label: 'العرض المبدئي بالجنيه',
                 controller: _offerController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                errorText: state.validationErrors['initialOffer'],
-                onChanged: (value) => _updateDraft(
-                  state.draft.copyWith(initialOfferEgp: value),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
                 ),
+                errorText: state.validationErrors['initialOffer'],
+                onChanged: (value) =>
+                    _updateDraft(state.draft.copyWith(initialOfferEgp: value)),
               ),
               const SizedBox(height: AppSpacing.lg),
               AppTextField(
@@ -290,9 +294,8 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                 minLines: 2,
                 maxLines: 4,
                 errorText: state.validationErrors['initialOfferNote'],
-                onChanged: (value) => _updateDraft(
-                  state.draft.copyWith(initialOfferNote: value),
-                ),
+                onChanged: (value) =>
+                    _updateDraft(state.draft.copyWith(initialOfferNote: value)),
               ),
               const SizedBox(height: AppSpacing.lg),
               _AppointmentButton(
@@ -338,7 +341,8 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                 AppTextField(
                   label: 'المحافظة أو معرّف المحافظة',
                   controller: _governorateController,
-                  errorText: state.validationErrors['serviceAddress.governorateId'],
+                  errorText:
+                      state.validationErrors['serviceAddress.governorateId'],
                   onChanged: (_) => _updateCustomAddress(),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -359,14 +363,16 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                 AppTextField(
                   label: 'رقم المبنى',
                   controller: _buildingController,
-                  errorText: state.validationErrors['serviceAddress.buildingNumber'],
+                  errorText:
+                      state.validationErrors['serviceAddress.buildingNumber'],
                   onChanged: (_) => _updateCustomAddress(),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppTextField(
                   label: 'الطابق/الشقة (اختياري)',
                   controller: _floorController,
-                  errorText: state.validationErrors['serviceAddress.floorApartment'],
+                  errorText:
+                      state.validationErrors['serviceAddress.floorApartment'],
                   onChanged: (_) => _updateCustomAddress(),
                 ),
                 const SizedBox(height: AppSpacing.md),

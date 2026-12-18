@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:image_picker/image_picker.dart';
@@ -41,12 +43,16 @@ class BookingDetailsScreen extends StatefulWidget {
 class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   final TextEditingController _counterOfferController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
-  final TextEditingController _clarificationController = TextEditingController();
-  final TextEditingController _reasonDetailsController = TextEditingController();
+  final TextEditingController _clarificationController =
+      TextEditingController();
+  final TextEditingController _reasonDetailsController =
+      TextEditingController();
   final TextEditingController _clarificationResponseController =
       TextEditingController();
   final List<String> _clarificationMediaIds = [];
+  final List<MediaImageSelection> _clarificationMediaSelections = [];
   String? _clarificationResponseMediaId;
+  MediaImageSelection? _clarificationResponseSelection;
 
   BookingRejectionReason _selectedRejectionReason =
       BookingRejectionReason.serviceUnavailable;
@@ -69,6 +75,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
 
   @override
   void dispose() {
+    unawaited(_cleanupStagedClarificationMedia());
     _counterOfferController.dispose();
     _noteController.dispose();
     _clarificationController.dispose();
@@ -141,7 +148,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
-                        Text(booking.problemSummary, style: AppTypography.bodySmall),
+                        Text(
+                          booking.problemSummary,
+                          style: AppTypography.bodySmall,
+                        ),
                         const SizedBox(height: AppSpacing.sm),
                         Text(
                           priceLabel,
@@ -207,11 +217,11 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                                   onPressed: state.isSubmitting
                                       ? null
                                       : () => context
-                                          .read<BookingCubit>()
-                                          .acceptOffer(
-                                            booking: booking,
-                                            offerId: offer.id,
-                                          ),
+                                            .read<BookingCubit>()
+                                            .acceptOffer(
+                                              booking: booking,
+                                              offerId: offer.id,
+                                            ),
                                 ),
                               ],
                             ],
@@ -254,7 +264,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('تقديم عرض مضاد (بالقروش)', style: AppTypography.headingSection),
+            Text(
+              'تقديم عرض مضاد (بالقروش)',
+              style: AppTypography.headingSection,
+            ),
             const SizedBox(height: AppSpacing.xs),
             TextField(
               controller: _counterOfferController,
@@ -266,9 +279,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
             const SizedBox(height: AppSpacing.xs),
             TextField(
               controller: _noteController,
-              decoration: const InputDecoration(
-                labelText: 'ملاحظة اختيارية',
-              ),
+              decoration: const InputDecoration(labelText: 'ملاحظة اختيارية'),
             ),
             const SizedBox(height: AppSpacing.sm),
             AppButton(
@@ -276,7 +287,9 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
               onPressed: state.isSubmitting
                   ? null
                   : () {
-                      final parsed = int.tryParse(_counterOfferController.text.trim());
+                      final parsed = int.tryParse(
+                        _counterOfferController.text.trim(),
+                      );
                       if (parsed == null) {
                         context.read<BookingCubit>().submitCounterOffer(
                           booking: booking,
@@ -303,7 +316,8 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     BookingState state,
     Booking booking,
   ) {
-    final canPropose = booking.status != BookingStatus.onTheWay &&
+    final canPropose =
+        booking.status != BookingStatus.onTheWay &&
         booking.status != BookingStatus.inProgress &&
         !booking.status.isTerminal;
 
@@ -313,7 +327,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('المواعيد واقتراح موعد بديل', style: AppTypography.headingSection),
+            Text(
+              'المواعيد واقتراح موعد بديل',
+              style: AppTypography.headingSection,
+            ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'الموعد المطلوب: ${booking.requestedAppointment.toLocal()}',
@@ -333,11 +350,13 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                         ? () async {
                             final pickedDate = await showDatePicker(
                               context: context,
-                              initialDate:
-                                  DateTime.now().add(const Duration(days: 1)),
+                              initialDate: DateTime.now().add(
+                                const Duration(days: 1),
+                              ),
                               firstDate: DateTime.now(),
-                              lastDate:
-                                  DateTime.now().add(const Duration(days: 365)),
+                              lastDate: DateTime.now().add(
+                                const Duration(days: 365),
+                              ),
                             );
                             if (pickedDate == null || !context.mounted) return;
                             final pickedTime = await showTimePicker(
@@ -367,14 +386,15 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                 AppButton(
                   label: 'اقتراح الموعد',
                   expand: false,
-                  onPressed: (!canPropose ||
+                  onPressed:
+                      (!canPropose ||
                           state.isSubmitting ||
                           _proposedAppointment == null)
                       ? null
                       : () => context.read<BookingCubit>().proposeAppointment(
-                            booking: booking,
-                            proposedAt: _proposedAppointment!,
-                          ),
+                          booking: booking,
+                          proposedAt: _proposedAppointment!,
+                        ),
                 ),
               ],
             ),
@@ -399,19 +419,19 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
             const SizedBox(height: AppSpacing.xs),
             TextField(
               controller: _clarificationController,
-              decoration: const InputDecoration(
-                labelText: 'نص الاستفسار',
-              ),
+              decoration: const InputDecoration(labelText: 'نص الاستفسار'),
             ),
             if (_canAttachClarificationMedia) ...[
               const SizedBox(height: AppSpacing.sm),
               Text('الصور المرفقة: ${_clarificationMediaIds.length}/3'),
+              if (_clarificationMediaSelections.isNotEmpty)
+                _buildMediaPreview(_clarificationMediaSelections),
               const SizedBox(height: AppSpacing.xs),
               AppButton(
                 label: 'إرفاق صور',
                 expand: false,
-                onPressed: state.isSubmitting ||
-                        _clarificationMediaIds.length >= 3
+                onPressed:
+                    state.isSubmitting || _clarificationMediaIds.length >= 3
                     ? null
                     : () => _pickClarificationMedia(booking),
               ),
@@ -422,10 +442,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
               onPressed: state.isSubmitting
                   ? null
                   : () => context.read<BookingCubit>().requestClarification(
-                        booking: booking,
-                        text: _clarificationController.text,
+                      booking: booking,
+                      text: _clarificationController.text,
                       mediaIds: _clarificationMediaIds,
-                      ),
+                    ),
             ),
           ],
         ),
@@ -471,9 +491,9 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                     onPressed: state.isSubmitting
                         ? null
                         : () => context.read<BookingCubit>().transitionStatus(
-                              booking: booking,
-                              targetStatus: target,
-                            ),
+                            booking: booking,
+                            targetStatus: target,
+                          ),
                   ),
               ],
             ),
@@ -500,7 +520,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('الرد على استفسار مقدم الخدمة', style: AppTypography.headingSection),
+            Text(
+              'الرد على استفسار مقدم الخدمة',
+              style: AppTypography.headingSection,
+            ),
             if (clarification.text != null) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(clarification.text!),
@@ -512,13 +535,15 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
             ),
             if (_canAttachClarificationMedia) ...[
               const SizedBox(height: AppSpacing.sm),
+              if (_clarificationResponseSelection != null)
+                _buildMediaPreview([_clarificationResponseSelection!]),
               AppButton(
                 label: _clarificationResponseMediaId == null
                     ? 'إرفاق صورة واحدة'
                     : 'تم إرفاق صورة واحدة',
                 expand: false,
-                onPressed: state.isSubmitting ||
-                        _clarificationResponseMediaId != null
+                onPressed:
+                    state.isSubmitting || _clarificationResponseMediaId != null
                     ? null
                     : () => _pickClarificationResponseMedia(booking),
               ),
@@ -529,13 +554,13 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
               onPressed: state.isSubmitting
                   ? null
                   : () => context.read<BookingCubit>().respondToClarification(
-                        booking: booking,
-                        clarificationId: clarification.id,
-                        text: _clarificationResponseController.text,
-                        mediaIds: _clarificationResponseMediaId == null
-                            ? const []
-                            : [_clarificationResponseMediaId!],
-                      ),
+                      booking: booking,
+                      clarificationId: clarification.id,
+                      text: _clarificationResponseController.text,
+                      mediaIds: _clarificationResponseMediaId == null
+                          ? const []
+                          : [_clarificationResponseMediaId!],
+                    ),
             ),
           ],
         ),
@@ -558,20 +583,21 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         );
         if (_clarificationMediaIds.length < 3) {
           _clarificationMediaIds.add(asset.mediaAssetId);
+          _clarificationMediaSelections.add(selection);
         }
       }
       if (mounted) setState(() {});
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
     } on Object {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر رفع صور التوضيح.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('تعذر رفع صور التوضيح.')));
       }
     }
   }
@@ -588,18 +614,62 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         purpose: MediaPurpose.bookingClarificationResponse,
         bookingId: booking.id,
       );
-      if (mounted) setState(() => _clarificationResponseMediaId = asset.mediaAssetId);
+      if (mounted) {
+        setState(() {
+          _clarificationResponseMediaId = asset.mediaAssetId;
+          _clarificationResponseSelection = selection;
+        });
+      }
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
     } on Object {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر رفع صورة الرد.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('تعذر رفع صورة الرد.')));
+      }
+    }
+  }
+
+  Widget _buildMediaPreview(List<MediaImageSelection> selections) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Wrap(
+        spacing: AppSpacing.xs,
+        runSpacing: AppSpacing.xs,
+        children: [
+          for (final selection in selections)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.memory(
+                selection.bytes,
+                width: 72,
+                height: 72,
+                fit: BoxFit.cover,
+                semanticLabel: selection.sourceName,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _cleanupStagedClarificationMedia() async {
+    final repository = _resolvedMediaRepository;
+    if (repository == null) return;
+    final ids = <String>{
+      ..._clarificationMediaIds,
+      if (_clarificationResponseMediaId != null) _clarificationResponseMediaId!,
+    };
+    for (final id in ids) {
+      try {
+        await repository.delete(id);
+      } catch (_) {
+        // Referenced assets are protected by the Backend cleanup eligibility check.
       }
     }
   }
@@ -646,10 +716,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                 onPressed: state.isSubmitting
                     ? null
                     : () => context.read<BookingCubit>().rejectBooking(
-                          booking: booking,
-                          reason: _selectedRejectionReason,
-                          details: _reasonDetailsController.text,
-                        ),
+                        booking: booking,
+                        reason: _selectedRejectionReason,
+                        details: _reasonDetailsController.text,
+                      ),
               ),
             ],
             if (canCancel) ...[
@@ -671,10 +741,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                 onPressed: state.isSubmitting
                     ? null
                     : () => context.read<BookingCubit>().cancelBooking(
-                          booking: booking,
-                          reason: _selectedCancellationReason,
-                          details: _reasonDetailsController.text,
-                        ),
+                        booking: booking,
+                        reason: _selectedCancellationReason,
+                        details: _reasonDetailsController.text,
+                      ),
               ),
             ],
           ],
@@ -685,10 +755,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
 }
 
 class _AlertBanner extends StatelessWidget {
-  const _AlertBanner({
-    required this.message,
-    required this.backgroundColor,
-  });
+  const _AlertBanner({required this.message, required this.backgroundColor});
 
   final String message;
   final Color backgroundColor;
