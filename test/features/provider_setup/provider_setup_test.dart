@@ -168,7 +168,10 @@ void main() {
       expect(await cubit.continueOrSave(), isTrue);
       cubit.update(cubit.state.data.copyWith(weekdays: const {6}));
       expect(await cubit.continueOrSave(), isFalse);
-      expect(cubit.state.errorMessage, 'تعذر الحفظ');
+      expect(
+        cubit.state.errorMessage,
+        'الخدمة غير متاحة حاليًا. حاولي مرة أخرى لاحقًا.',
+      );
       expect(cubit.state.data.fullName, 'مقدم خدمة');
       expect(repository.savedSections, ProviderSetupSection.values);
       await cubit.close();

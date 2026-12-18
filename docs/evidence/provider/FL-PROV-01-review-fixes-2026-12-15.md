@@ -1,4 +1,4 @@
-# FL-PROV-01 review-fix evidence — 15 Dec 2026
+# FL-PROV-01 review-fix evidence — 18 Dec 2026
 
 **Owner:** Alaa
 **Related review:** Fahd's review of merged PR #43
@@ -18,7 +18,7 @@
 
 The Cubit now maps Provider API validation codes and field paths to Arabic, UI-safe messages. Raw English transport messages and unsupported wire fields are no longer rendered directly by the Provider form.
 
-These tests were added but could not be executed successfully in the available local toolchain.
+The focused Provider test suite now runs successfully in the available local toolchain.
 
 ## Verification results
 
@@ -26,11 +26,11 @@ These tests were added but could not be executed successfully in the available l
 |---|---|---|
 | `dart format lib/features/provider_setup/application/provider_setup_cubit.dart test/features/provider_setup/provider_setup_test.dart` | Passed | Both changed Dart files were formatted. |
 | `git diff --check` | Passed | No whitespace errors. |
-| `flutter test test/features/provider_setup/provider_setup_test.dart` | Blocked | Dependency resolution reports installed Dart 3.11.5; locked `firebase_messaging 17.1.0` requires Dart >=3.12. |
-| `flutter test --no-pub test/features/provider_setup/provider_setup_test.dart` | Blocked | Existing package config points to Flutter sources requiring language version 3.13 and packages requiring 3.14; installed Dart supports only 3.11. The test suite did not run. |
-| `flutter analyze --no-pub` | Blocked / no result | The same SDK mismatch emitted Flutter/package language-version errors. No clean analyzer result is available for this follow-up. |
+| `flutter test test/features/provider_setup/provider_setup_test.dart` | Passed | 10 Provider tests passed, including wire-key mapping, Arabic error mapping, edit retention and RTL screen coverage. |
+| `flutter test` | Passed with one unrelated failure | 104 tests passed. One Booking screen test failed because it could not find `إرسال طلب الحجز`; this is tracked under FL-BOOK-01, not the Provider suite. |
+| `flutter analyze` | Not Run | Full-suite verification is not claimed until the unrelated Booking test failure is resolved and analyzer output is captured. |
 | Android/Figma screenshot comparison | Not Run | `flutter devices` found Windows, Chrome, and Edge only; no Android emulator or device was connected. No visual comparison is claimed. |
-| Authenticated real API read/write | Blocked | `SH-API-02` was merged into `main` (PR #44 is merged), but PR #44 explicitly records that Firebase Auth token-provider DI was not wired or verified. The Provider screen also creates `AuthTokenInterceptor()` without a token provider, and no authenticated non-production test environment/account is available to this run. The current Task Register still says `Not Started`, which is stale against the merged PR. Do not treat mocked repository/Cubit tests as live API integration. |
+| Authenticated real API read/write | Not Run | No authenticated non-production API environment/account evidence was captured in this run. Mocked repository/Cubit tests do not prove live API integration. |
 
 ## Analyzer deprecation baseline
 
@@ -42,4 +42,4 @@ The previously reported five `material.dart` deprecation info messages break dow
 
 ## Handoff
 
-Keep the follow-up PR in Draft until the focused tests and analyzer run with a compatible Flutter/Dart SDK. Visual Android review and real API integration remain explicitly Not Run / Blocked as described above.
+Keep the follow-up PR in Draft until the unrelated Booking test failure is resolved, analyzer output is captured, and visual/API evidence is available. Android/Figma review and live API integration remain Not Run as described above.
