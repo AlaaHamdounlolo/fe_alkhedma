@@ -2,15 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/di/injection_container.dart';
 import '../../../core/network/api_exceptions.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/tokens/app_colors.dart';
 import '../../../core/tokens/app_spacing.dart';
 import '../../../core/tokens/app_typography.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../authentication/application/auth_cubit.dart';
+import '../../chat/chat_screen.dart';
+import '../../chat/domain/chat_message.dart';
 import '../application/booking_cubit.dart';
 import '../application/booking_state.dart';
 import '../domain/booking_models.dart';
@@ -182,6 +188,14 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
+                if (booking.status.isScheduled ||
+                    booking.status.isTerminal) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  AppButton(
+                    label: 'فتح المحادثة',
+                    onPressed: () => _openChat(context, booking),
+                  ),
+                ],
                 if (booking.offers.isNotEmpty) ...[
                   Text('سجل العروض', style: AppTypography.headingSection),
                   const SizedBox(height: AppSpacing.xs),
@@ -254,6 +268,27 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  void _openChat(BuildContext context, Booking booking) {
+    final account = context.read<AuthCubit>().state.account;
+    final ownerUid = FirebaseAuth.instance.currentUser?.uid;
+    if (account == null || ownerUid == null || ownerUid.isEmpty) return;
+
+    context.pushNamed(
+      AppRoutes.bookingChatName,
+      pathParameters: {'bookingId': booking.id},
+      extra: ChatRouteArgs(
+        bookingId: booking.id,
+        ownerUid: ownerUid,
+        otherPartyName: account.isCustomer
+            ? booking.providerName
+            : booking.customerName,
+        currentRole: ChatSenderRole.parse(account.role),
+        bookingStatus: booking.status,
+        bookingCubit: context.read<BookingCubit>(),
       ),
     );
   }

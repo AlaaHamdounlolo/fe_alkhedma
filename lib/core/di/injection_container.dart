@@ -8,6 +8,7 @@ import '../../features/authentication/application/auth_cubit.dart';
 import '../../features/authentication/data/auth_repository.dart';
 import '../../features/media/application/media_image_service.dart';
 import '../../features/media/data/media_repository.dart';
+import '../../features/chat/chat_repository_factory.dart';
 
 final sl = GetIt.instance;
 
@@ -67,6 +68,11 @@ Future<void> initDependencies({
   if (!sl.isRegistered<MediaRepository>()) {
     sl.registerLazySingleton<MediaRepository>(
       () => MediaRepository(sl<ApiClient>()),
+    );
+  }
+  if (!sl.isRegistered<ChatRepositoryFactory>()) {
+    sl.registerLazySingleton<ChatRepositoryFactory>(
+      () => ChatRepositoryFactory(apiClient: sl<ApiClient>()),
     );
   }
 }
