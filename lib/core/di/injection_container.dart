@@ -11,6 +11,7 @@ import '../../features/booking/data/booking_draft_repository.dart';
 import '../../features/booking/data/booking_request_repository.dart';
 import '../../features/notifications/application/notification_auth_lifecycle_adapter.dart';
 import '../../features/notifications/application/notification_auth_lifecycle_factory.dart';
+import '../../features/chat/chat_repository_factory.dart';
 
 final sl = GetIt.instance;
 
@@ -91,5 +92,10 @@ Future<void> initDependencies({
         () => EncryptedBookingDraftPersistence(sl<EncryptedStorageService>()),
       );
     }
+  }
+  if (!sl.isRegistered<ChatRepositoryFactory>()) {
+    sl.registerLazySingleton<ChatRepositoryFactory>(
+      () => ChatRepositoryFactory(apiClient: sl<ApiClient>()),
+    );
   }
 }
