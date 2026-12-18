@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/di/injection_container.dart';
@@ -441,11 +440,16 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
               label: 'إرسال طلب استفسار',
               onPressed: state.isSubmitting
                   ? null
-                  : () => context.read<BookingCubit>().requestClarification(
-                      booking: booking,
-                      text: _clarificationController.text,
-                      mediaIds: _clarificationMediaIds,
-                    ),
+                  : () async {
+                      final submitted = await context
+                          .read<BookingCubit>()
+                          .requestClarification(
+                            booking: booking,
+                            text: _clarificationController.text,
+                            mediaIds: _clarificationMediaIds,
+                          );
+                      if (submitted) _clearSubmittedClarificationRequest();
+                    },
             ),
           ],
         ),
@@ -553,14 +557,19 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
               label: 'إرسال الرد',
               onPressed: state.isSubmitting
                   ? null
-                  : () => context.read<BookingCubit>().respondToClarification(
-                      booking: booking,
-                      clarificationId: clarification.id,
-                      text: _clarificationResponseController.text,
-                      mediaIds: _clarificationResponseMediaId == null
-                          ? const []
-                          : [_clarificationResponseMediaId!],
-                    ),
+                  : () async {
+                      final submitted = await context
+                          .read<BookingCubit>()
+                          .respondToClarification(
+                            booking: booking,
+                            clarificationId: clarification.id,
+                            text: _clarificationResponseController.text,
+                            mediaIds: _clarificationResponseMediaId == null
+                                ? const []
+                                : [_clarificationResponseMediaId!],
+                          );
+                      if (submitted) _clearSubmittedClarificationResponse();
+                    },
             ),
           ],
         ),
@@ -672,6 +681,18 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         // Referenced assets are protected by the Backend cleanup eligibility check.
       }
     }
+  }
+
+  void _clearSubmittedClarificationRequest() {
+    _clarificationMediaIds.clear();
+    _clarificationMediaSelections.clear();
+    if (mounted) _clarificationController.clear();
+  }
+
+  void _clearSubmittedClarificationResponse() {
+    _clarificationResponseMediaId = null;
+    _clarificationResponseSelection = null;
+    if (mounted) _clarificationResponseController.clear();
   }
 
   Widget _buildRejectOrCancelSection(
