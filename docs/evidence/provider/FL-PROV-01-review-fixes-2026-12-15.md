@@ -1,7 +1,7 @@
 # FL-PROV-01 review-fix evidence — 18 Dec 2026
 
 **Owner:** Alaa
-**Related review:** Fahd's review of merged PR #43
+**Related review:** Fahd's review of PR #81
 **Status:** Implemented — Not Verified
 
 ## Automated coverage added
@@ -27,8 +27,8 @@ The focused Provider test suite now runs successfully in the available local too
 | `dart format lib/features/provider_setup/application/provider_setup_cubit.dart test/features/provider_setup/provider_setup_test.dart` | Passed | Both changed Dart files were formatted. |
 | `git diff --check` | Passed | No whitespace errors. |
 | `flutter test test/features/provider_setup/provider_setup_test.dart` | Passed | 10 Provider tests passed, including wire-key mapping, Arabic error mapping, edit retention and RTL screen coverage. |
-| `flutter test` | Passed with one unrelated failure | 104 tests passed. One Booking screen test failed because it could not find `إرسال طلب الحجز`; this is tracked under FL-BOOK-01, not the Provider suite. |
-| `flutter analyze` | Not Run | Full-suite verification is not claimed until the unrelated Booking test failure is resolved and analyzer output is captured. |
+| `flutter test` | Not rerun for this evidence update | The earlier full run had one unrelated Booking screen failure; it is tracked under FL-BOOK-01, not the Provider suite. |
+| `flutter analyze` | Failed on repository baseline errors | 109 issues were reported. The blocking errors are in `lib/features/booking/data/booking_remote_data_source.dart` and `lib/features/booking/data/booking_repository_impl.dart` (stale Booking symbols and missing `dio`), outside the Provider changes. |
 | Android/Figma screenshot comparison | Not Run | `flutter devices` found Windows, Chrome, and Edge only; no Android emulator or device was connected. No visual comparison is claimed. |
 | Authenticated real API read/write | Not Run | No authenticated non-production API environment/account evidence was captured in this run. Mocked repository/Cubit tests do not prove live API integration. |
 
