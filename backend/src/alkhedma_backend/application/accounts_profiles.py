@@ -33,7 +33,7 @@ class AccountProfileService:
             raise AccountNotFound()
         return account
 
-    def patch_account(self, account_id: str, body: object) -> dict:
+    def patch_account(self, account_id: str, role: str, body: object) -> dict:
         fields = _object(body)
         errors = {}
         unexpected = set(fields) - self.ACCOUNT_FIELDS
@@ -60,11 +60,20 @@ class AccountProfileService:
             if validator is None:
                 raise ProfilePictureUnavailable()
             try:
-                validator.assert_usable(account_id, fields["profilePictureMediaAssetId"])
+                validator.assert_usable(account_id, fields["profilePictureMediaAssetId"], role)
             except ProfilePictureNotUsable:
                 raise
             except Exception:
                 raise ProfilePictureUnavailable() from None
+            transactional_validator = getattr(validator, "assert_usable_in_transaction", None)
+            transactional_update = getattr(self._store, "patch_account_with_picture_validator", None)
+            if callable(transactional_validator) and callable(transactional_update):
+                try:
+                    return transactional_update(account_id, fields, transactional_validator)
+                except ProfilePictureNotUsable:
+                    raise
+                except Exception:
+                    raise ProfilePictureUnavailable() from None
         return self._store.patch_account(account_id, fields)
 
     def get_profile(self, account_id: str, role: str) -> dict:

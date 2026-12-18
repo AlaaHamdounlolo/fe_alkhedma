@@ -12,7 +12,7 @@
 3. Read [`DOCUMENT_AUTHORITY.md`](DOCUMENT_AUTHORITY.md) before resolving a requirements/scope/architecture interpretation or conflict.
 4. Read [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) when a product/system overview is useful.
 5. For implementation, read [`ARCHITECTURE_GUARDRAILS.md`](ARCHITECTURE_GUARDRAILS.md) and [`ENGINEERING_STANDARDS.md`](ENGINEERING_STANDARDS.md); read [`EXECUTION_WORKFLOW.md`](EXECUTION_WORKFLOW.md) and complete the first-task GitHub preflight in [`GITHUB_AGENT_PERMISSIONS_CHECK.md`](GITHUB_AGENT_PERMISSIONS_CHECK.md) before starting, branching, handing off, or reporting a task.
-6. Before implementing a task, check relevant entries in [`OPEN_DECISIONS.md`](OPEN_DECISIONS.md). Before defining or claiming a test/gate result, read [`QUALITY_GATES.md`](QUALITY_GATES.md).
+6. Before implementing a task, check relevant entries in [`OPEN_DECISIONS.md`](OPEN_DECISIONS.md). Before defining or claiming a test/gate result, read [`QUALITY_GATES.md`](QUALITY_GATES.md). Before starting a task or reviewing a finished part, read [`TASK_REVIEW_WORKFLOW.md`](TASK_REVIEW_WORKFLOW.md); before reviewing a Pull Request, read [`PR_REVIEW_WORKFLOW.md`](PR_REVIEW_WORKFLOW.md).
 7. Identify the exact WBS ID and its single human Owner in [`TASK_REGISTER.md`](TASK_REGISTER.md).
 8. Read that task's dependencies, deliverables, acceptance criteria, and applicable gates.
 9. Read the relevant sections of the authoritative project references below. Read full documents when the task crosses domains or boundaries are unclear.
@@ -53,6 +53,8 @@ Supporting planning context:
 - **Technical invariants:** [ARCHITECTURE_GUARDRAILS.md](ARCHITECTURE_GUARDRAILS.md).
 - **Coding/testing practices:** [ENGINEERING_STANDARDS.md](ENGINEERING_STANDARDS.md).
 - **Task execution protocol:** [EXECUTION_WORKFLOW.md](EXECUTION_WORKFLOW.md).
+- **Task review stages (pre-task Owner review, post-part Agent review):** [TASK_REVIEW_WORKFLOW.md](TASK_REVIEW_WORKFLOW.md).
+- **Pull Request review (Fahd or Ramez, Agent review criteria):** [PR_REVIEW_WORKFLOW.md](PR_REVIEW_WORKFLOW.md).
 - **Quality gates and evidence:** [QUALITY_GATES.md](QUALITY_GATES.md).
 - **Open decisions / validation:** [OPEN_DECISIONS.md](OPEN_DECISIONS.md).
 - **Module context map:** [modules/README.md](modules/README.md).
@@ -126,7 +128,7 @@ The v1.2 Handoff Pack records the following statuses as of **07 December 2026**.
 | Supabase Storage | Selected MVP direction; free-tier suitability, privacy, bucket/path policies, and operational proof require verification. |
 | Brevo email delivery | Free-tier, sender/domain, and delivery proof not verified in the handoff snapshot. |
 | FCM physical delivery | Physical push receipt and token lifecycle not verified. Follow Architecture v1.0.1: direct post-commit best-effort attempt only; no queue/worker/scheduled retry. |
-| Hosting | Render Free recorded as a testing candidate; PythonAnywhere Free as fallback. Verify cold starts and operational constraints with evidence. |
+| Hosting | PythonAnywhere Free is the current test/demo host (PoC health-verified; Render Free route blocked on payment-card requirement). Monthly expiry/renewal, one web worker, outbound allowlist; cold-start evidence partial; not production approval. Evidence: [POC-HOST-01](../ops/POC-HOST-01.md). |
 | Offline implementation | Drift schema/migrations, SQLCipher/Keystore integration, account isolation, refresh, drafts, conflicts, and device tests require implementation/verification. |
 | Performance and device regression | 25-user performance evidence and Android physical-device/network regression were not evidenced in the handoff snapshot. |
 | Repository baseline | README v1.2 says repository setup/connection was not part of producing the handoff pack. Inspect the current repository; do not assume it remains empty. Repository baseline is included in WBS `SH-BE-01` (Owner: Fahd). |
@@ -157,6 +159,8 @@ The shared framework is organized as follows. All ten Backend and all six cross-
 - [`docs/agent/ARCHITECTURE_GUARDRAILS.md`](ARCHITECTURE_GUARDRAILS.md) — maintainable technical invariants extracted from Architecture v1.0.1.
 - [`docs/agent/ENGINEERING_STANDARDS.md`](ENGINEERING_STANDARDS.md) — language/framework/code/test/security conventions.
 - [`docs/agent/EXECUTION_WORKFLOW.md`](EXECUTION_WORKFLOW.md) — task workflow, branch/PR, and handoff protocol.
+- [`docs/agent/TASK_REVIEW_WORKFLOW.md`](TASK_REVIEW_WORKFLOW.md) — pre-task Owner review, partial dependencies, post-part Agent review and recording rules.
+- [`docs/agent/PR_REVIEW_WORKFLOW.md`](PR_REVIEW_WORKFLOW.md) — human reviewers (Fahd or Ramez), Agent PR review criteria, verdicts and Owner feedback.
 - [`docs/agent/GITHUB_AGENT_PERMISSIONS_CHECK.md`](GITHUB_AGENT_PERMISSIONS_CHECK.md) — tool-agnostic GitHub authentication, permission preflight, and first real task write verification.
 - [`docs/agent/QUALITY_GATES.md`](QUALITY_GATES.md) — acceptance and evidence requirements by gate.
 - [`docs/agent/OPEN_DECISIONS.md`](OPEN_DECISIONS.md) — decision register with owner, status, and decision evidence.

@@ -9,6 +9,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -200,6 +201,12 @@ before(async () => {
       ['bookingChats/booking-terminal-a/messages/message-terminal', {
         messageId: 'message-terminal', senderRole: 'provider', text: 'complete', createdAt: new Date(),
       }],
+      ['bookingChats/booking-accepted-a/messages/message-too-long', {
+        messageId: 'message-too-long',
+        senderRole: 'customer',
+        text: 'x'.repeat(1001),
+        createdAt: new Date(),
+      }],
       ['bookingChats/booking-preaccepted-a/messages/message-too-early', {
         messageId: 'message-too-early', senderRole: 'customer', text: 'hello', createdAt: new Date(),
       }],
@@ -248,9 +255,25 @@ test('client writes to Discovery and Booking are denied', async () => {
   await assertFails(updateDoc(doc(db, 'providerDiscoveryEntries/provider-a_gov-cairo'), { providerName: 'Tampered' }));
   await assertFails(setDoc(doc(db, 'providerDiscoveryEntries/client-created'), { providerName: 'Tampered' }));
   await assertFails(updateDoc(doc(db, 'bookings/booking-pending-a'), { status: 'Accepted' }));
+  await assertFails(setDoc(doc(db, 'bookings/client-created'), {
+    bookingId: 'client-created', customerAccountId: 'customer-a', providerAccountId: 'provider-a',
+    participantAccountIds: ['customer-a', 'provider-a'], status: 'Accepted',
+  }));
+  await assertFails(deleteDoc(doc(db, 'bookings/booking-pending-a')));
+  await assertFails(updateDoc(doc(db, 'userAccounts/customer-a'), { role: 'provider' }));
+  await assertFails(
+    setDoc(doc(db, 'customerProfiles/customer-a'), { customerAccountId: 'customer-a' }),
+  );
+  await assertFails(
+    setDoc(doc(db, 'providerProfiles/provider-a'), { providerAccountId: 'provider-a' }),
+  );
   await assertFails(setDoc(doc(db, 'bookingChats/booking-accepted-a/messages/client-created'), {
     messageId: 'client-created', senderRole: 'provider', text: 'forged', createdAt: new Date(),
   }));
+  await assertFails(updateDoc(doc(db, 'bookingChats/booking-accepted-a/messages/message-readable'), {
+    text: 'tampered',
+  }));
+  await assertFails(deleteDoc(doc(db, 'bookingChats/booking-accepted-a/messages/message-readable')));
 });
 
 test('Customer can read only own Booking documents, including the complete address', async () => {
@@ -266,6 +289,12 @@ test('Customer can read only own Booking documents, including the complete addre
   await assertSucceeds(getDoc(doc(db, 'bookings/booking-completed-a')));
   await assertFails(getDoc(doc(db, 'bookings/booking-other-customer')));
   await assertFails(getDoc(doc(db, 'bookings/booking-unknown-status')));
+  await assertFails(
+    getDoc(doc(testEnvironment.unauthenticatedContext().firestore(), 'bookings/booking-pending-a')),
+  );
+  await assertFails(getDoc(doc(client('pending-provider-uid'), 'bookings/booking-pending-a')));
+  await assertFails(getDoc(doc(client('wrong-role-uid'), 'bookings/booking-pending-a')));
+  await assertFails(getDoc(doc(client('mismatched-uid'), 'bookings/booking-pending-a')));
 });
 
 test('Provider can read only own Booking documents with known persisted statuses', async () => {
@@ -307,6 +336,13 @@ test('Customer Booking lists require the caller ownership and approved status co
     'booking-terminal-a',
   ]);
 
+  const wrongOwner = query(
+    collection(db, 'bookings'),
+    where('customerAccountId', '==', 'customer-b'),
+    where('status', 'in', customerActiveStatuses),
+    limit(10),
+  );
+  await assertFails(getDocs(wrongOwner));
   await assertFails(getDocs(collection(db, 'bookings')));
 });
 
@@ -327,12 +363,20 @@ test('Provider Booking list requires the caller ownership and approved status co
     'booking-preaccepted-a',
     'booking-terminal-a',
   ]);
+  const wrongOwner = query(
+    collection(db, 'bookings'),
+    where('providerAccountId', '==', 'provider-b'),
+    where('status', 'in', activeStatuses),
+    limit(10),
+  );
+  await assertFails(getDocs(wrongOwner));
   await assertFails(getDocs(collection(db, 'bookings')));
 });
 
 test('Customer cannot read other accounts, profiles, or unlisted resources', async () => {
   const customerDb = client('customer-uid');
   await assertFails(getDoc(doc(customerDb, 'userAccounts/customer-a')));
+  await assertFails(getDoc(doc(customerDb, 'firebaseUidMappings/customer-uid')));
   await assertFails(getDoc(doc(customerDb, 'customerProfiles/customer-a')));
   await assertFails(getDoc(doc(customerDb, 'reviews/booking-pending-a')));
 });
@@ -348,6 +392,43 @@ test('Chat reads require a participant, Accepted-or-terminal state, and a safe m
   await assertFails(getDoc(doc(customerDb, 'bookingChats/booking-preaccepted-a/messages/message-too-early')));
   await assertFails(getDoc(doc(customerDb, 'bookingChats/booking-cancelled-before-chat/messages/message-1')));
   await assertFails(getDoc(doc(otherProviderDb, 'bookingChats/booking-accepted-a/messages/message-readable')));
+  await assertFails(
+    getDoc(
+      doc(
+        testEnvironment.unauthenticatedContext().firestore(),
+        'bookingChats/booking-accepted-a/messages/message-readable',
+      ),
+    ),
+  );
+  await assertFails(
+    getDoc(doc(client('pending-provider-uid'), 'bookingChats/booking-accepted-a/messages/message-readable')),
+  );
+  await assertFails(
+    getDoc(doc(client('wrong-role-uid'), 'bookingChats/booking-accepted-a/messages/message-readable')),
+  );
+  await assertFails(
+    getDoc(doc(client('mismatched-uid'), 'bookingChats/booking-accepted-a/messages/message-readable')),
+  );
   await assertFails(getDoc(doc(providerDb, 'bookingChats/booking-accepted-a/messages/message-private-field')));
+  await assertFails(getDoc(doc(customerDb, 'bookingChats/booking-accepted-a/messages/message-too-long')));
   await assertFails(getDoc(doc(customerDb, 'bookingChats/booking-accepted-a')));
+});
+
+// The approved Flutter read path is a participant listener, which is a `list`
+// query. `list` is authorized by participant identity and Booking state only,
+// because Firestore cannot prove a per-document projection guard for a
+// collection query; the exact message shape stays enforced on `get` and by the
+// Backend writer.
+test('Chat list reads stay participant-scoped and unavailable before acceptance', async () => {
+  const customerDb = client('customer-uid');
+  const otherProviderDb = client('other-provider-uid');
+
+  await assertFails(getDocs(query(collection(otherProviderDb, 'bookingChats/booking-accepted-a/messages'), limit(10))));
+  await assertFails(getDocs(query(collection(customerDb, 'bookingChats/booking-preaccepted-a/messages'), limit(10))));
+  await assertFails(getDocs(query(collection(customerDb, 'bookingChats/booking-cancelled-before-chat/messages'), limit(10))));
+
+  const terminal = await assertSucceeds(
+    getDocs(query(collection(customerDb, 'bookingChats/booking-terminal-a/messages'), limit(10))),
+  );
+  assert.deepEqual(terminal.docs.map((snapshot) => snapshot.id), ['message-terminal']);
 });

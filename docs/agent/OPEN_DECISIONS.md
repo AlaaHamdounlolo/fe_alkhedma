@@ -119,6 +119,19 @@ The Agent inspects approved sources and implementation, runs applicable checks i
 
 **Agent instruction:** Reuse the Architecture/Task Board mapping. Do not introduce a competing collection/field/index naming model; record any true gap against the exact query/task. Apply the resolved 14 Dec 2026 Project Owner decision above for distributed field-catalogue completion and SH-DB-01 closure.
 
+### TECH-03 — Firebase sign-in protection and notification technical records
+
+**Resolved Project Owner decision — 16 December 2026:**
+
+- **Approval source:** Fahd's explicit written instruction in the Codex task conversation on 16 Dec 2026.
+- **Sign-in:** Keep email/password sign-in directly on the Firebase Authentication client SDK. Rely on Firebase-managed abuse protection and provider responses; remove the fixed five-attempt/15-minute and 1/5/15-minute delay promise. The client displays Firebase responses and does not implement a UI-only security timer. App Check remains optional technical evaluation, not an MVP requirement or acceptance dependency.
+- **Notification send logs:** Use Firestore path `notificationSendLogs/{sendLogId}` for technical `Attempted`/`Sent`/`Failed` records. There is no automatic 30-day deletion, TTL policy, scheduled cleanup, worker, or retry. No fixed retention duration is defined. Keep logged fields minimal and monitor usage within Firebase Spark.
+- **Installation identity:** Generate a random UUID v4 once per app installation, persist it locally independently of account identity, and send it as `deviceId` to the existing `PUT`/`DELETE /api/v1/devices/{deviceId}` contract. Reuse it for token refresh and across logout/login; logout deactivates the registration while retaining the local installation ID.
+- **Boundary:** Firebase Auth stays client-SDK based; protected Flask authorization, OTP flows, post-commit best-effort FCM, invalid-token deactivation, and the no-Queue/Outbox/Worker/scheduled-retry constraint remain unchanged. This decision does not claim that implementation or external Firebase/FCM behavior is verified.
+- **Related WBS:** `BE-AUTH-01` (Owner: Ramez), `BE-NOTIF-01` (Owner: Ramez), and `FL-NOTIF-01` (Owner: Alaa).
+
+**Implementation follow-up (16 Dec 2026):** The BE-NOTIF-01 follow-up removes the legacy `retentionExpiresAt` field. Focused unit/API/business tests (39) and Firestore Emulator persistence tests (2) passed. No automatic deletion, TTL, or fixed retention was introduced. Physical FCM delivery remains Not Verified; see `docs/evidence/notifications/BE-NOTIF-01-policy-fix-2026-12-16.md`.
+
 ## 4. OPEN — security implementation and validation
 
 ### SEC-01 — Executable Firestore Security Rules and authorization evidence
@@ -144,11 +157,24 @@ The Agent inspects approved sources and implementation, runs applicable checks i
 
 | Field | Current record |
 |---|---|
-| Status | **NOT VERIFIED** |
+| Status | **NOT VERIFIED — provider/integration evidence remains outstanding; runtime design decisions are recorded below.** |
 | Selected direction | Supabase Storage Free for MVP; Flutter compresses; Flask validates and mediates signed upload/download URLs. |
-| Remaining | Private bucket/path policies, owner/participant authorization, signed URL lifetime/expiry/renewal, unauthorized denial, cleanup behavior, quotas, privacy, reliability and no-billing evidence. Exact compression parameters also remain to test. |
+| Remaining | Live Flask-to-Supabase server-key path, runtime private-bucket configuration, authorization/denial and expiry tests, upload-session idempotency replay after URL expiry, cleanup-job hosting fit, current project quota/no-billing evidence, and longer-term reliability remain Not Verified. Flutter compression still requires implementation and quality validation. |
 | Related WBS | `POC-MEDIA-01` (Owner: Monir); `BE-MEDIA-01` (Owner: Amir) and `FL-MEDIA-01` / `INT-MEDIA-01` per Task Board. |
 | Gate | External Services Gate / Media integration prerequisite. |
+
+**Approved Project Owner decisions — 17 December 2026**
+
+**Decision source:** Fahd's explicit approval in the Codex conversation on 17 Dec 2026. These decisions settle MVP implementation defaults; they do not mark provider-side behavior, the External Services Gate, or any WBS task as Verified/Accepted.
+
+- **Bucket:** use `media-private` for runtime media. Keep it private, disable object versioning, enforce a 5 MiB maximum, and allow only `image/jpeg`, `image/png`, and `image/webp`. The `media-poc` bucket remains isolated PoC/test setup and is not the runtime bucket.
+- **Object path:** use prefix `media/v1` and a server-generated opaque `MediaAssetId` plus the validated extension. Do not put original filenames, Firebase UIDs, account IDs, or Booking IDs in object keys. Give each asset a unique path and do not overwrite it.
+- **Download URL:** set signed-download lifetime to **600 seconds (10 minutes)**. Issue/renew only after fresh Flask authentication and authorization. Do not persist signed URLs in the app's cache or include them in logs.
+- **Upload URL:** accept Supabase's provider-native **2-hour** signed-upload lifetime used by the current REST upload-sign flow; issue the URL only after the file is selected/compressed and immediately before upload, use a unique non-overwrite path, and validate the stored object at completion. Current Supabase documentation states signed upload URLs are valid for two hours; reducing that lifetime requires a separately approved upload mechanism change. The PoC's 12-second download expiry was only an expiry test, not the runtime setting. [Supabase upload FAQ](https://supabase.com/docs/guides/storage/uploads/faq)
+- **Idempotency behavior:** the API stores the upload URL only in the server-side idempotency response retained for 24 hours; it is not stored on the MediaAsset or logged. A same-key/same-payload replay returns the original response and original `expiresAt`, even after that URL expires, consistent with the frozen replay-original-result contract. A caller must use a new key for a fresh upload session. A clock-controlled API test and a Firestore Emulator test cover replay after expiry and the record location. Provider acceptance of an expired upload URL and client handling remain live-service verification items. Do not claim a replayed URL remains live after expiry.
+- **Compression:** Flutter resizes while preserving aspect ratio to at most **1600 px on the longest edge** and uses **quality 80** for JPEG/WebP. Preserve PNG when transparency is needed. Keep the approved source limit and verify the compressed output; record quality issues rather than silently changing these parameters.
+- **Cleanup:** attempt eligible immediate deletion and run an idempotent orphan cleanup once daily. Delete only after confirming no valid business reference remains and any upload capability has expired. Use a platform-native scheduler only if verified available without a paid service; until hosting fit is evidenced, scheduled cleanup remains Not Verified.
+- **Plan and quota:** remain on Supabase Free and do not enable paid add-ons for MVP. At each PoC/release readiness check, record the project's actual Dashboard plan, storage and egress usage against the then-current published quota. Current Supabase documentation reports 1 GB Free storage and 10 GB monthly Free bandwidth; these are dated provider limits, not evidence of this project's actual remaining quota. [Storage pricing](https://supabase.com/docs/guides/storage/pricing), [bandwidth limits](https://supabase.com/docs/guides/storage/serving/bandwidth)
 
 Do not report a successful Storage integration based on SDK setup, mocks, or a successful local file selection.
 
@@ -177,17 +203,17 @@ OTP policy parameters are approved; provider deliverability and free-tier proof 
 
 Do not change the approved notification architecture to add a retry queue or worker to compensate for an unverified PoC.
 
-### EXT-04 — Backend hosting candidate and free-tier behavior
+### EXT-04 — Backend hosting and free-tier behavior
 
 | Field | Current record |
 |---|---|
-| Status | **NOT VERIFIED** |
-| Candidate | Render Free is the primary testing candidate; PythonAnywhere Free is the fallback. |
-| Remaining | HTTPS reachability, health check, cold-start timings, outbound connectivity, process/worker/scheduler limits, runtime constraints and recommendation. |
+| Status | **PARTIALLY VERIFIED — test/demo host in use; production hosting NOT VERIFIED** |
+| Current host | PythonAnywhere Free: PoC deployed and `/health` verified over HTTPS, no payment method; test/demo only. Render Free route blocked: creating the free web service required payment-card details. Evidence and limits: [POC-HOST-01](../ops/POC-HOST-01.md). |
+| Remaining | Cold-start/idle-wake evidence (partial), monthly expiry/renewal, one-web-worker and outbound-allowlist limits, full Backend deployment with application secrets, and production hosting selection. |
 | Related WBS | `POC-HOST-01` (Owner: Amir), followed by `SH-INFRA-01` as defined by Task Board. |
 | Gate | External Services Gate / infrastructure prerequisite. |
 
-Do not claim a final production hosting selection from the candidate designation alone. Keep all MVP choices within the no-billing constraint.
+Do not claim a final production hosting selection from the test/demo PoC alone. Keep all MVP choices within the no-billing constraint.
 
 ## 6. APPROVED DESIGN — implementation pending / NOT TESTED
 
@@ -330,14 +356,11 @@ When any item changes:
 Last reconciled against the above source snapshot: 08 December 2026. Recheck live evidence before treating any item as closed.
 
 
-## 12. Approved Agent Workflow Governance Decision — 14 December 2026
+## 12. Approved Agent Workflow Governance Decisions — 14 and 17 December 2026
 
-**Status: APPROVED — applies to Agent workflow and team delivery process.**
+**Status: APPROVED — applies to Agent workflow and team delivery process.** The canonical text of both decisions is recorded in [GOVERNANCE.md](GOVERNANCE.md); this section is a summary and must not drift from it.
 
-- The only mandatory human PR review is the Team Leader's review of PRs authored by other team members.
-- A PR authored by Fahd74 requires no reviewer, second approval, or separate human PR review.
-- No other team member may be made an approval dependency for API/DTO contracts, database, security, cross-module integration, UI, or test decisions. Escalate a genuinely unresolved project decision only to the Team Leader.
-- Agents must execute relevant tests/checks they can actually run. CI/CD, external E2E systems, physical/manual checks, provider dashboards, and other checks unavailable to the Agent are not mandatory Agent-handoff blockers. Record them honestly as Not Run/Blocked/Skipped and disclose limitations; never report them as passed.
-- Task Owner final handoff is a delivery declaration, not a peer-review gate. The Team Leader PR review remains the only required peer review for non-Team-Leader-authored PRs.
-- This decision changes Agent workflow approval and handoff policy only. It does not amend SRS, product requirements, or technical behavior, and it does not permit claims of external integration or release readiness without evidence.
+- **14 December 2026 (historical, partly superseded):** the only mandatory human PR review was the Team Leader's review of PRs authored by other team members; a PR authored by Fahd74 required no reviewer; no other team member could be made an approval dependency for API/DTO contracts, database, security, cross-module integration, UI, or test decisions; Agents must execute relevant tests/checks they can actually run, and checks unavailable to the Agent are not mandatory Agent-handoff blockers, recorded honestly as Not Run/Blocked/Skipped; Task Owner final handoff is a delivery declaration, not a peer-review gate.
+- **17 December 2026 (current):** the human PR reviewers are Fahd (Team Leader, `Fahd74`) or Ramez (`RamezKhaled77`); either one reviewing and accepting is final, both are not required, and no other team-member approval is required. A Fahd-authored PR requires no reviewer; a Ramez-authored PR is reviewed by Fahd. Ramez cannot change SRS, scope or architecture decisions. A task may have multiple PRs only when its dependencies are incomplete; if dependencies are fully complete, the task is finished entirely in one PR. See [TASK_REVIEW_WORKFLOW.md](TASK_REVIEW_WORKFLOW.md) and [PR_REVIEW_WORKFLOW.md](PR_REVIEW_WORKFLOW.md).
+- Section 2 of the 14 December decision (Agent-executable verification only) remains in force. These decisions change Agent workflow approval and handoff policy only; they do not amend SRS, product requirements, or technical behavior, and they do not permit claims of external integration or release readiness without evidence.
 
