@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 import '../config/app_config.dart';
 import '../network/api_client.dart';
 import '../network/auth_token_interceptor.dart';
@@ -52,6 +53,16 @@ Future<void> initDependencies({
   }
   if (!sl.isRegistered<MediaImageService>()) {
     sl.registerLazySingleton<MediaImageService>(MediaImageService.new);
+  }
+  if (!sl.isRegistered<MediaCompressionPolicy>()) {
+    sl.registerSingleton<MediaCompressionPolicy>(
+      const MediaCompressionPolicy(
+        minWidth: 1600,
+        minHeight: 1600,
+        quality: 80,
+        format: CompressFormat.jpeg,
+      ),
+    );
   }
   if (!sl.isRegistered<MediaRepository>()) {
     sl.registerLazySingleton<MediaRepository>(

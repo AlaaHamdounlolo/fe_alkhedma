@@ -62,7 +62,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   bool get _canAttachClarificationMedia =>
       _resolvedMediaImageService != null &&
       _resolvedMediaRepository != null &&
-      widget.mediaCompressionPolicy != null;
+      _resolvedMediaCompressionPolicy != null;
 
   MediaImageService? get _resolvedMediaImageService =>
       widget.mediaImageService ??
@@ -71,6 +71,12 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   MediaRepository? get _resolvedMediaRepository =>
       widget.mediaRepository ??
       (sl.isRegistered<MediaRepository>() ? sl<MediaRepository>() : null);
+
+  MediaCompressionPolicy? get _resolvedMediaCompressionPolicy =>
+      widget.mediaCompressionPolicy ??
+      (sl.isRegistered<MediaCompressionPolicy>()
+          ? sl<MediaCompressionPolicy>()
+          : null);
 
   @override
   void dispose() {
@@ -581,7 +587,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     try {
       final remaining = 3 - _clarificationMediaIds.length;
       final selections = await _resolvedMediaImageService!.pickAndCompressMany(
-        policy: widget.mediaCompressionPolicy!,
+        policy: _resolvedMediaCompressionPolicy!,
         limit: remaining,
       );
       for (final selection in selections) {
@@ -615,7 +621,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     try {
       final selection = await _resolvedMediaImageService!.pickAndCompress(
         source: ImageSource.gallery,
-        policy: widget.mediaCompressionPolicy!,
+        policy: _resolvedMediaCompressionPolicy!,
       );
       if (selection == null) return;
       final asset = await _resolvedMediaRepository!.uploadSelection(

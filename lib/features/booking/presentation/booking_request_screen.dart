@@ -109,7 +109,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
       widget.pickImage != null ||
       (_resolvedMediaImageService != null &&
           _resolvedMediaRepository != null &&
-          widget.mediaCompressionPolicy != null);
+          _resolvedMediaCompressionPolicy != null);
 
   MediaImageService? get _resolvedMediaImageService =>
       widget.mediaImageService ??
@@ -118,6 +118,12 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
   MediaRepository? get _resolvedMediaRepository =>
       widget.mediaRepository ??
       (sl.isRegistered<MediaRepository>() ? sl<MediaRepository>() : null);
+
+  MediaCompressionPolicy? get _resolvedMediaCompressionPolicy =>
+      widget.mediaCompressionPolicy ??
+      (sl.isRegistered<MediaCompressionPolicy>()
+          ? sl<MediaCompressionPolicy>()
+          : null);
 
   @override
   void initState() {
@@ -233,7 +239,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
   Future<String?> _pickAndUploadImage() async {
     final selection = await _resolvedMediaImageService!.pickAndCompress(
       source: widget.imageSource,
-      policy: widget.mediaCompressionPolicy!,
+      policy: _resolvedMediaCompressionPolicy!,
     );
     if (selection == null) return null;
     final asset = await _resolvedMediaRepository!.uploadSelection(
