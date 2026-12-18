@@ -1,6 +1,6 @@
 # FL-MEDIA-01 verification — 18 Dec 2026
 
-**Owner:** Alaa  
+**Owner:** Alaa
 **Status:** Implemented — Not Verified
 
 ## Implemented scope
