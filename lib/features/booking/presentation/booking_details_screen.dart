@@ -1,7 +1,9 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/di/injection_container.dart';
 import '../../../core/network/api_exceptions.dart';
 import '../../../core/tokens/app_colors.dart';
 import '../../../core/tokens/app_spacing.dart';
@@ -53,9 +55,17 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   DateTime? _proposedAppointment;
 
   bool get _canAttachClarificationMedia =>
-      widget.mediaImageService != null &&
-      widget.mediaRepository != null &&
+      _resolvedMediaImageService != null &&
+      _resolvedMediaRepository != null &&
       widget.mediaCompressionPolicy != null;
+
+  MediaImageService? get _resolvedMediaImageService =>
+      widget.mediaImageService ??
+      (sl.isRegistered<MediaImageService>() ? sl<MediaImageService>() : null);
+
+  MediaRepository? get _resolvedMediaRepository =>
+      widget.mediaRepository ??
+      (sl.isRegistered<MediaRepository>() ? sl<MediaRepository>() : null);
 
   @override
   void dispose() {
@@ -536,12 +546,12 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   Future<void> _pickClarificationMedia(Booking booking) async {
     try {
       final remaining = 3 - _clarificationMediaIds.length;
-      final selections = await widget.mediaImageService!.pickAndCompressMany(
+      final selections = await _resolvedMediaImageService!.pickAndCompressMany(
         policy: widget.mediaCompressionPolicy!,
         limit: remaining,
       );
       for (final selection in selections) {
-        final asset = await widget.mediaRepository!.uploadSelection(
+        final asset = await _resolvedMediaRepository!.uploadSelection(
           selection: selection,
           purpose: MediaPurpose.bookingClarificationRequest,
           bookingId: booking.id,
@@ -568,12 +578,12 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
 
   Future<void> _pickClarificationResponseMedia(Booking booking) async {
     try {
-      final selection = await widget.mediaImageService!.pickAndCompress(
+      final selection = await _resolvedMediaImageService!.pickAndCompress(
         source: ImageSource.gallery,
         policy: widget.mediaCompressionPolicy!,
       );
       if (selection == null) return;
-      final asset = await widget.mediaRepository!.uploadSelection(
+      final asset = await _resolvedMediaRepository!.uploadSelection(
         selection: selection,
         purpose: MediaPurpose.bookingClarificationResponse,
         bookingId: booking.id,

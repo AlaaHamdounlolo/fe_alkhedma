@@ -5,6 +5,8 @@ import '../network/auth_token_interceptor.dart';
 import '../network/firebase_auth_token_provider.dart';
 import '../../features/authentication/application/auth_cubit.dart';
 import '../../features/authentication/data/auth_repository.dart';
+import '../../features/media/application/media_image_service.dart';
+import '../../features/media/data/media_repository.dart';
 
 final sl = GetIt.instance;
 
@@ -47,5 +49,13 @@ Future<void> initDependencies({
   }
   if (!sl.isRegistered<AuthCubit>()) {
     sl.registerLazySingleton<AuthCubit>(() => AuthCubit(sl<AuthRepository>()));
+  }
+  if (!sl.isRegistered<MediaImageService>()) {
+    sl.registerLazySingleton<MediaImageService>(MediaImageService.new);
+  }
+  if (!sl.isRegistered<MediaRepository>()) {
+    sl.registerLazySingleton<MediaRepository>(
+      () => MediaRepository(sl<ApiClient>()),
+    );
   }
 }

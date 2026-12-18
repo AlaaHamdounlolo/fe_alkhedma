@@ -14,6 +14,8 @@ import '../data/booking_draft_repository.dart';
 import '../data/booking_request_repository.dart';
 import '../domain/booking_request.dart';
 
+import '../../../core/di/injection_container.dart';
+
 typedef BookingImagePicker = Future<String?> Function();
 
 class BookingRequestRouteArgs {
@@ -104,9 +106,17 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
   String? _mediaError;
 
   bool get _canPickImage => widget.pickImage != null ||
-      (widget.mediaImageService != null &&
-          widget.mediaRepository != null &&
+      (_resolvedMediaImageService != null &&
+          _resolvedMediaRepository != null &&
           widget.mediaCompressionPolicy != null);
+
+  MediaImageService? get _resolvedMediaImageService =>
+      widget.mediaImageService ??
+      (sl.isRegistered<MediaImageService>() ? sl<MediaImageService>() : null);
+
+  MediaRepository? get _resolvedMediaRepository =>
+      widget.mediaRepository ??
+      (sl.isRegistered<MediaRepository>() ? sl<MediaRepository>() : null);
 
   @override
   void initState() {
@@ -221,12 +231,12 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
   }
 
   Future<String?> _pickAndUploadImage() async {
-    final selection = await widget.mediaImageService!.pickAndCompress(
+    final selection = await _resolvedMediaImageService!.pickAndCompress(
       source: widget.imageSource,
       policy: widget.mediaCompressionPolicy!,
     );
     if (selection == null) return null;
-    final asset = await widget.mediaRepository!.uploadSelection(
+    final asset = await _resolvedMediaRepository!.uploadSelection(
       selection: selection,
       purpose: MediaPurpose.bookingRequest,
     );
